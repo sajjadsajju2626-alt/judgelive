@@ -1977,13 +1977,16 @@
               <select id="admin-part-group" class="w-full px-3.5 py-2.5 text-sm bg-white border border-stone-200/90 hover:border-stone-300 rounded-xl shadow-[0_1px_2px_rgba(28,25,23,0.03)] transition-all focus:outline-none focus:border-amber-600 focus:ring-4 focus:ring-amber-500/15"></select>
             </div>
           </div>
+          <div id="admin-part-lot-hint" class="hidden px-3.5 py-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200/80 text-xs text-indigo-950">
+            <span class="font-semibold">Live Group Lot Mode:</span> Enter drawn lot chest numbers back-to-back, or leave Chest No blank (<span class="font-semibold">TBD</span>) to assign when the lot is drawn.
+          </div>
           <div class="grid grid-cols-3 gap-3.5">
             <div>
-              <label for="admin-part-chest" class="block text-xs font-semibold text-stone-700 mb-1.5">Chest No</label>
+              <label id="admin-part-chest-label" for="admin-part-chest" class="block text-xs font-semibold text-stone-700 mb-1.5">Chest No</label>
               <input id="admin-part-chest" type="text" required placeholder="105" class="w-full px-3.5 py-2.5 text-sm tabular-nums bg-white border border-stone-200/90 hover:border-stone-300 rounded-xl shadow-[0_1px_2px_rgba(28,25,23,0.03)] transition-all focus:outline-none focus:border-amber-600 focus:ring-4 focus:ring-amber-500/15" />
             </div>
             <div class="col-span-2">
-              <label for="admin-part-name" class="block text-xs font-semibold text-stone-700 mb-1.5">Participant Name</label>
+              <label id="admin-part-name-label" for="admin-part-name" class="block text-xs font-semibold text-stone-700 mb-1.5">Participant Name</label>
               <input id="admin-part-name" type="text" required placeholder="Full Name" class="w-full px-3.5 py-2.5 text-sm bg-white border border-stone-200/90 hover:border-stone-300 rounded-xl shadow-[0_1px_2px_rgba(28,25,23,0.03)] transition-all focus:outline-none focus:border-amber-600 focus:ring-4 focus:ring-amber-500/15" />
             </div>
           </div>
@@ -1992,7 +1995,7 @@
             <input id="admin-part-school" type="text" placeholder="Optional for intra-campus / house events" class="w-full px-3.5 py-2.5 text-sm bg-white border border-stone-200/90 hover:border-stone-300 rounded-xl shadow-[0_1px_2px_rgba(28,25,23,0.03)] transition-all focus:outline-none focus:border-amber-600 focus:ring-4 focus:ring-amber-500/15" />
           </div>
           <div class="pt-1">
-            <button type="submit" class="w-full sm:w-auto px-5 py-2.5 text-sm font-semibold text-white bg-stone-900 hover:bg-stone-800 active:scale-[0.99] rounded-xl shadow-sm hover:shadow transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 focus-visible:ring-offset-2">Register Participant</button>
+            <button id="admin-part-submit-btn" type="submit" class="w-full sm:w-auto px-5 py-2.5 text-sm font-semibold text-white bg-stone-900 hover:bg-stone-800 active:scale-[0.99] rounded-xl shadow-sm hover:shadow transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 focus-visible:ring-offset-2">Register Participant</button>
           </div>
         </form>
       </div>
@@ -2002,19 +2005,25 @@
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div>
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-lg font-bold text-stone-900 font-display">Bulk Import via CSV</h2>
+              <h2 class="text-lg font-bold text-stone-900 font-display">Bulk Import &amp; Export via CSV</h2>
               <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-50/90 border border-amber-200/80 text-[11px] font-semibold text-amber-900 tabular-nums">Scoped to <span id="admin-csv-scope-code" class="ml-1">—</span></span>
             </div>
             <p class="text-xs text-stone-500 mt-1">
-              Upload a CSV file to bulk-register Competition Items or Participant Chest Numbers directly into the active festival workspace.
+              Upload a CSV file to bulk-register Competition Items or Participant Chest Numbers, or export current records with Item Type directly from the active workspace.
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <button type="button" onclick="downloadCsvTemplate('items')" class="px-3.5 py-1.5 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200/80 border border-stone-200/80 rounded-xl transition-colors whitespace-nowrap cursor-pointer">
-              Items CSV Template
+            <button type="button" onclick="downloadCsvTemplate('items')" class="px-3 py-1.5 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200/80 border border-stone-200/80 rounded-xl transition-colors whitespace-nowrap cursor-pointer">
+              Items Template
             </button>
-            <button type="button" onclick="downloadCsvTemplate('participants')" class="px-3.5 py-1.5 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200/80 border border-stone-200/80 rounded-xl transition-colors whitespace-nowrap cursor-pointer">
-              Participants CSV Template
+            <button type="button" onclick="downloadCsvTemplate('participants')" class="px-3 py-1.5 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200/80 border border-stone-200/80 rounded-xl transition-colors whitespace-nowrap cursor-pointer">
+              Participants Template
+            </button>
+            <button type="button" onclick="exportCsvData('items')" class="px-3 py-1.5 text-xs font-semibold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200/90 rounded-xl transition-colors whitespace-nowrap cursor-pointer">
+              Export Items CSV
+            </button>
+            <button type="button" onclick="exportCsvData('participants')" class="px-3 py-1.5 text-xs font-semibold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200/90 rounded-xl transition-colors whitespace-nowrap cursor-pointer">
+              Export Participants CSV
             </button>
           </div>
         </div>
@@ -2039,7 +2048,7 @@
         </div>
 
         <div id="csv-format-hint" class="text-xs text-stone-600 bg-stone-50/90 border border-stone-200/80 rounded-xl px-4 py-3">
-          Expected columns: <span class="font-semibold text-stone-900">Item Name, Chest No, Participant Name</span> (optional: <span class="font-medium text-stone-800">Group, Category, School, Stage, Malayalam Name</span>).
+          Expected columns: <span class="font-semibold text-stone-900">Item Name, Item Type, Chest No, Participant Name</span> (optional: <span class="font-medium text-stone-800">Group, Category, School, Stage, Malayalam Name</span>). For <span class="font-semibold text-indigo-800">Group</span> items, Chest No may be blank, <span class="font-semibold text-stone-900">TBD</span>, or <span class="font-semibold text-stone-900">LOT</span> and assigned later when the lot is drawn.
         </div>
 
         <label id="csv-auto-create-wrap" class="inline-flex items-center gap-2 text-xs font-medium text-stone-700 cursor-pointer select-none">
@@ -3547,8 +3556,8 @@
       ],
       group_default: [
         "Team Coordination & Synchronization",
-        "Formation, Movement & Stage Utilization",
-        "Rhythm, Expression & Theme Execution",
+        "Formation & Stage Utilization",
+        "Rhythm, Expression & Theme",
         "Overall Group Impact & Presentation"
       ]
     };
@@ -7438,9 +7447,12 @@
         return;
       }
 
-      selectEl.innerHTML = parts.map(p => {
+      selectEl.innerHTML = parts.map((p, idx) => {
         const isScored = isUnlocked && window.state.scores.some(s => s.itemId === itemId && s.participantId === p.id && s.judgeSlot === slot);
-        const label = isScored ? `Chest ${escapeHtml(p.chestNo)} (Scored ✓)` : `Chest ${escapeHtml(p.chestNo)}`;
+        const baseLabel = isPendingLotChestNo(p.chestNo)
+          ? `Lot TBD #${idx + 1} (Pending Lot)`
+          : `Chest ${escapeHtml(p.chestNo)}`;
+        const label = isScored ? `${baseLabel} (Scored ✓)` : baseLabel;
         return `<option value="${escapeHtml(p.id)}">${label}</option>`;
       }).join("");
 
@@ -8642,7 +8654,7 @@
             <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
               <span class="font-bold ${rankColor}">${escapeHtml(w.rankLabel)}:</span>
               <span class="font-semibold ${dark ? "text-white" : "text-stone-900"}">${escapeHtml(w.p.name)}</span>
-              <span class="text-xs tabular-nums ${dark ? "text-stone-400" : "text-stone-500"}">(#${escapeHtml(w.p.chestNo)}${groupPart} · ${w.avg.toFixed(1)})</span>
+              <span class="text-xs tabular-nums ${dark ? "text-stone-400" : "text-stone-500"}">(${escapeHtml(formatChestNoDisplay(w.p.chestNo))}${groupPart} · ${w.avg.toFixed(1)})</span>
             </span>
           `;
         }).join(`<span class="${dark ? "text-stone-600" : "text-stone-300"} px-1.5">·</span>`);
@@ -9002,8 +9014,9 @@
           }
 
           const chestTd = tr.querySelector('[data-col="chest"]');
-          chestTd.className = `py-3 px-4 font-semibold tabular-nums whitespace-nowrap ${dark ? "text-amber-200 text-xs xl:text-sm font-bold" : "text-stone-900"}`;
-          chestTd.textContent = `#${r.p.chestNo}`;
+          const isPendingChest = isPendingLotChestNo(r.p.chestNo);
+          chestTd.className = `py-3 px-4 font-semibold tabular-nums whitespace-nowrap ${dark ? "text-amber-200 text-xs xl:text-sm font-bold" : (isPendingChest ? "text-amber-800" : "text-stone-900")}`;
+          chestTd.textContent = formatChestNoDisplay(r.p.chestNo);
 
           const nameEl = tr.querySelector('[data-col="name"]');
           nameEl.className = `${dark ? "font-bold text-white text-xs xl:text-sm leading-tight truncate" : "font-semibold text-stone-900"}`;
@@ -9302,9 +9315,12 @@
           const grp = p.groupId ? groups.find(g => g.id === p.groupId) : null;
           const groupLabel = grp?.name || p.groupName || "";
           const groupColor = grp?.color || "#78716C";
+          const isItemGroup = resolveItemType(item) === "Group";
+          const isPendingLot = isPendingLotChestNo(p.chestNo);
           if (editingAdminParticipantId === p.id) {
             const linkedScoresCount = window.state.scores.filter(s => s.participantId === p.id).length;
             const hasLinkedScores = linkedScoresCount > 0;
+            const allowPendingLotInEdit = isItemGroup && !hasLinkedScores;
             const itemOptionsHtml = window.state.items.map(it => {
               const itType = resolveItemType(it);
               const optText = `${it.name}${it.category ? ` (${it.category} · ${itType})` : ` (${itType})`}`;
@@ -9321,12 +9337,12 @@
               <form onsubmit="handleSaveEditParticipant(event, '${escapeHtml(p.id)}')" class="px-5 py-3.5 bg-amber-50/40 space-y-2.5">
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div>
-                    <label class="block text-[11px] font-semibold text-stone-600 mb-0.5">Chest No</label>
-                    <input id="edit-part-chest-${escapeHtml(p.id)}" type="text" required maxlength="20" value="${escapeHtml(p.chestNo || "")}" placeholder="e.g. 101" class="w-full px-2.5 py-1.5 text-xs sm:text-sm font-semibold uppercase tabular-nums bg-white border border-stone-300 rounded-md focus:outline-none focus:ring-2 focus:ring-amber-600" />
+                    <label class="block text-[11px] font-semibold text-stone-600 mb-0.5">${isItemGroup ? "Lot / Chest No" : "Chest No"}</label>
+                    <input id="edit-part-chest-${escapeHtml(p.id)}" type="text" ${allowPendingLotInEdit ? "" : "required"} maxlength="20" value="${escapeHtml(p.chestNo || "")}" placeholder="${isItemGroup ? "LOT / 101 or TBD" : "e.g. 101"}" class="w-full px-2.5 py-1.5 text-xs sm:text-sm font-semibold uppercase tabular-nums bg-white border border-stone-300 rounded-md focus:outline-none focus:ring-2 focus:ring-amber-600" />
                   </div>
                   <div class="sm:col-span-2">
-                    <label class="block text-[11px] font-semibold text-stone-600 mb-0.5">Participant / Team Name</label>
-                    <input id="edit-part-name-${escapeHtml(p.id)}" type="text" required maxlength="120" value="${escapeHtml(p.name || "")}" placeholder="Participant or Team Name" class="w-full px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-stone-300 rounded-md focus:outline-none focus:ring-2 focus:ring-amber-600" />
+                    <label class="block text-[11px] font-semibold text-stone-600 mb-0.5">${isItemGroup ? "Team / Group Name (or Leader)" : "Participant / Team Name"}</label>
+                    <input id="edit-part-name-${escapeHtml(p.id)}" type="text" required maxlength="120" value="${escapeHtml(p.name || "")}" placeholder="${isItemGroup ? "Team / Group Name (or Leader)" : "Participant or Team Name"}" class="w-full px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-stone-300 rounded-md focus:outline-none focus:ring-2 focus:ring-amber-600" />
                   </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -9349,7 +9365,9 @@
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  ${hasLinkedScores ? `<span class="text-[11px] text-stone-500">Chest No &amp; Group updates sync safely with existing scores.</span>` : `<span></span>`}
+                  ${hasLinkedScores
+                    ? `<span class="text-[11px] text-stone-500">Chest No &amp; Group updates sync safely with existing scores.</span>`
+                    : (isItemGroup ? `<span class="text-[11px] text-indigo-700">Enter the drawn lot chest number or leave TBD until lot draw.</span>` : `<span></span>`)}
                   <div class="flex items-center gap-2">
                     <button type="button" onclick="cancelEditParticipant()" class="px-2.5 py-1 text-xs font-semibold text-stone-700 bg-white border border-stone-300 rounded-md hover:bg-stone-50 transition-colors">
                       Cancel
@@ -9362,11 +9380,14 @@
               </form>
             `;
           }
+          const chestDisplayHtml = isPendingLot
+            ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold tracking-wide bg-amber-100 text-amber-900 border border-amber-200/80 align-middle mr-1">Lot TBD</span>`
+            : `<span class="tabular-nums text-amber-800">#${escapeHtml(p.chestNo)}</span> — `;
           return `
             <div class="px-5 py-3 flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <div class="text-sm font-semibold text-stone-900 truncate">
-                  <span class="tabular-nums text-amber-800">#${escapeHtml(p.chestNo)}</span> — ${escapeHtml(p.name)}
+                  ${chestDisplayHtml}${escapeHtml(p.name)}
                 </div>
                 <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-500">
                   <span class="truncate">${escapeHtml(itemLabel)}${p.school ? " · " + escapeHtml(p.school) : ""}</span>
@@ -9375,8 +9396,12 @@
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="startEditParticipant('${escapeHtml(p.id)}')" class="px-2.5 py-1 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-md transition-colors whitespace-nowrap">
-                  Edit
+                <button type="button" onclick="startEditParticipant('${escapeHtml(p.id)}')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                  isPendingLot
+                    ? "text-amber-950 bg-amber-100 hover:bg-amber-200 border border-amber-200/80"
+                    : "text-stone-700 bg-stone-100 hover:bg-stone-200"
+                }">
+                  ${isPendingLot ? "Assign Lot" : "Edit"}
                 </button>
                 <button type="button" onclick="handleDeleteParticipant('${escapeHtml(p.id)}')" class="px-2.5 py-1 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 rounded-md transition-colors whitespace-nowrap">
                   Delete
@@ -10468,7 +10493,7 @@
       }
       if (hintEl) {
         hintEl.textContent = normalized === "Group"
-          ? "Group judging criteria ready (editable below)"
+          ? "Group scoring criteria"
           : "Solo / Individual scoring criteria";
         hintEl.className = normalized === "Group"
           ? "text-[11px] font-medium text-indigo-700"
@@ -10511,12 +10536,25 @@
       const selEl = document.getElementById("admin-part-item");
       const badgeEl = document.getElementById("admin-part-item-type-badge");
       const nameInput = document.getElementById("admin-part-name");
+      const nameLabel = document.getElementById("admin-part-name-label");
+      const chestInput = document.getElementById("admin-part-chest");
+      const chestLabel = document.getElementById("admin-part-chest-label");
+      const lotHintEl = document.getElementById("admin-part-lot-hint");
+      const submitBtn = document.getElementById("admin-part-submit-btn");
       if (!selEl || !badgeEl) return;
       const item = (window.state?.items || []).find(it => it.id === selEl.value);
       if (!item) {
         badgeEl.textContent = "";
         badgeEl.className = "hidden";
+        if (nameLabel) nameLabel.textContent = "Participant Name";
         if (nameInput) nameInput.placeholder = "Full Name";
+        if (chestLabel) chestLabel.textContent = "Chest No";
+        if (chestInput) {
+          chestInput.required = true;
+          chestInput.placeholder = "105";
+        }
+        if (lotHintEl) lotHintEl.classList.add("hidden");
+        if (submitBtn) submitBtn.textContent = "Register Participant";
         return;
       }
       const itemType = resolveItemType(item);
@@ -10525,8 +10563,24 @@
       badgeEl.className = isGroup
         ? "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold tracking-wide bg-indigo-50 text-indigo-800 border border-indigo-200/80"
         : "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold tracking-wide bg-stone-100 text-stone-600 border border-stone-200/80";
+      if (nameLabel) {
+        nameLabel.textContent = isGroup ? "Team / Group Name (or Leader)" : "Participant Name";
+      }
       if (nameInput) {
-        nameInput.placeholder = isGroup ? "Team Lead / Group Name (e.g. Aysha & Team)" : "Full Name";
+        nameInput.placeholder = isGroup ? "Team / Group Name (or Leader)" : "Full Name";
+      }
+      if (chestLabel) {
+        chestLabel.textContent = isGroup ? "Lot / Chest No" : "Chest No";
+      }
+      if (chestInput) {
+        chestInput.required = !isGroup;
+        chestInput.placeholder = isGroup ? "LOT / 101 (or blank)" : "105";
+      }
+      if (lotHintEl) {
+        lotHintEl.classList.toggle("hidden", !isGroup);
+      }
+      if (submitBtn) {
+        submitBtn.textContent = isGroup ? "Register Team / Lot" : "Register Participant";
       }
     };
 
@@ -10726,12 +10780,12 @@
         clearTimeout(addItemAiDebounceTimer);
         addItemAiDebounceTimer = null;
       }
-      if (!fromReset) {
-        addItemCriteriaTouched = true;
-        setAddItemAiStatus("");
-      }
       const presetEl = document.getElementById("admin-item-criteria-preset");
       const key = presetEl?.value || "dance";
+      if (!fromReset) {
+        addItemCriteriaTouched = key === "custom";
+        setAddItemAiStatus("");
+      }
       if (!fromReset && GROUP_EVENT_PRESET_KEYS.has(key)) {
         setAddItemTypeUI("Group");
       }
@@ -10845,37 +10899,61 @@
     window.handleAddParticipant = async (e) => {
       e.preventDefault();
       if (!activeEventCode) return;
-      const itemId = document.getElementById("admin-part-item").value;
+      const itemSelect = document.getElementById("admin-part-item");
+      const itemId = itemSelect?.value || "";
       if (!itemId) {
         window.showToast("Please add a competition item first");
         return;
       }
+      const selectedItem = (window.state.items || []).find(it => it.id === itemId);
+      const isGroupItem = resolveItemType(selectedItem) === "Group";
       const chestInput = document.getElementById("admin-part-chest");
-      const chestNo = sanitizeChestNo(chestInput.value);
-      if (!chestNo) {
-        window.showToast("Valid chest number is required (letters, numbers, or hyphens)");
-        if (chestInput) chestInput.focus();
-        return;
-      }
-      const name = document.getElementById("admin-part-name").value.trim().slice(0, 120);
-      if (!name) {
-        window.showToast("Participant / team name is required");
-        return;
-      }
-      const duplicatePart = window.state.participants.find(
-        other => other.itemId === itemId && sanitizeChestNo(other.chestNo) === chestNo
-      );
-      if (duplicatePart) {
-        window.showToast(`Chest #${chestNo} is already registered for this item (${duplicatePart.name})`);
-        if (chestInput) {
-          chestInput.focus();
-          chestInput.select();
+      const rawChest = String(chestInput?.value || "").trim();
+      let chestNo = "";
+      if (isPendingLotChestNo(rawChest)) {
+        if (isGroupItem) {
+          chestNo = "TBD";
+        } else {
+          window.showToast("Valid chest number is required (letters, numbers, or hyphens)");
+          if (chestInput) chestInput.focus();
+          return;
         }
+      } else {
+        chestNo = sanitizeChestNo(rawChest);
+        if (!chestNo) {
+          window.showToast("Valid chest number is required (letters, numbers, or hyphens)");
+          if (chestInput) chestInput.focus();
+          return;
+        }
+      }
+
+      const nameInput = document.getElementById("admin-part-name");
+      const name = (nameInput?.value || "").trim().slice(0, 120);
+      if (!name) {
+        window.showToast(isGroupItem ? "Team / group name is required" : "Participant / team name is required");
+        if (nameInput) nameInput.focus();
         return;
       }
-      const groupId = document.getElementById("admin-part-group").value || "";
+
+      if (!isPendingLotChestNo(chestNo)) {
+        const duplicatePart = window.state.participants.find(
+          other => other.itemId === itemId && !isPendingLotChestNo(other.chestNo) && sanitizeChestNo(other.chestNo) === chestNo
+        );
+        if (duplicatePart) {
+          window.showToast(`Chest #${chestNo} is already registered for this item (${duplicatePart.name})`);
+          if (chestInput) {
+            chestInput.focus();
+            chestInput.select();
+          }
+          return;
+        }
+      }
+
+      const groupSelect = document.getElementById("admin-part-group");
+      const groupId = groupSelect?.value || "";
       const groupObj = groupId ? (window.state.groups || []).find(g => g.id === groupId) : null;
       const groupName = groupObj ? groupObj.name : "";
+      const schoolInput = document.getElementById("admin-part-school");
 
       const id = "part_" + Date.now();
       const part = {
@@ -10883,7 +10961,7 @@
         itemId,
         chestNo,
         name,
-        school: document.getElementById("admin-part-school").value.trim().slice(0, 160),
+        school: (schoolInput?.value || "").trim().slice(0, 160),
         groupId,
         groupName
       };
@@ -10892,8 +10970,21 @@
       window.populateJudgeParticipants();
       window.renderTabulation();
       window.renderAdminLists();
-      e.target.reset();
-      window.showToast(`Registered Chest ${part.chestNo}${groupName ? " (" + groupName + ")" : ""}`);
+
+      // Keep the active Competition Item selected for fast back-to-back lot/chest entry
+      if (chestInput) chestInput.value = "";
+      if (nameInput) nameInput.value = "";
+      if (schoolInput) schoolInput.value = "";
+      if (groupSelect) groupSelect.value = "";
+      if (itemSelect) itemSelect.value = itemId;
+      window.syncAdminPartItemTypeBadge();
+      if (chestInput) chestInput.focus();
+
+      window.showToast(
+        isPendingLotChestNo(part.chestNo)
+          ? `Registered ${part.name} (Lot TBD)${groupName ? " · " + groupName : ""}`
+          : `Registered Chest #${part.chestNo}${groupName ? " (" + groupName + ")" : ""}`
+      );
       try {
         await setDoc(eventDocument("participants", id), {
           ...part,
@@ -11028,6 +11119,23 @@
       return String(raw || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 20);
     }
 
+    function isPendingLotChestNo(raw) {
+      const normalized = String(raw || "").trim().toUpperCase();
+      return !normalized || normalized === "TBD" || normalized === "LOT" || normalized === "PENDING" || normalized === "UNASSIGNED";
+    }
+
+    function formatChestNoDisplay(chestNo) {
+      return isPendingLotChestNo(chestNo) ? "Lot TBD" : `#${chestNo}`;
+    }
+
+    function csvEscapeCell(val) {
+      const str = String(val ?? "");
+      if (/[",\r\n]/.test(str)) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    }
+
     function findColIndex(headers, aliases) {
       for (const alias of aliases) {
         const idx = headers.indexOf(alias);
@@ -11056,8 +11164,8 @@
       const autoWrap = document.getElementById("csv-auto-create-wrap");
       if (hintEl) {
         hintEl.innerHTML = mode === "items"
-          ? `Expected columns: <span class="font-semibold text-stone-900">Item Name, Malayalam Name, Category, Stage</span> (supports Junior, Senior, Sub-Junior, HS, HSS, High School, Higher Secondary, General, or custom categories; blank defaults to General).`
-          : `Expected columns: <span class="font-semibold text-stone-900">Item Name, Chest No, Participant Name</span> (optional: <span class="font-medium text-stone-800">Group, Category, School, Stage, Malayalam Name</span>).`;
+          ? `Expected columns: <span class="font-semibold text-stone-900">Item Name, Malayalam Name, Category, Item Type, Stage</span> (<span class="font-medium text-stone-800">Item Type</span> accepts <span class="font-semibold text-stone-900">Individual</span> or <span class="font-semibold text-indigo-800">Group</span>; blank defaults to smart detection / Individual).`
+          : `Expected columns: <span class="font-semibold text-stone-900">Item Name, Item Type, Chest No, Participant Name</span> (optional: <span class="font-medium text-stone-800">Group, Category, School, Stage, Malayalam Name</span>). For <span class="font-semibold text-indigo-800">Group</span> items, Chest No may be blank, <span class="font-semibold text-stone-900">TBD</span>, or <span class="font-semibold text-stone-900">LOT</span> and assigned later when the lot is drawn.`;
       }
       if (autoWrap) {
         autoWrap.classList.toggle("hidden", mode === "items");
@@ -11077,10 +11185,11 @@
             "Group Song,സംഘഗാനം,Senior,Group,Stage 2 — Periyar"
           ].join("\n")
         : [
-            "Item Name,Chest No,Participant Name,Group,Category,School,Stage",
-            "Bharatanatyam,101,Meenakshi S. Nair,Red House,High School,\"Providence Girls HSS, Kozhikode\",Stage 1 — Nila",
-            "Arabic Song,102,Muhammed Nihal,فلاح,Junior,,Stage 2 — Periyar",
-            "Malayalam Song,201,Fathima Zoya,نجاح,Senior,,Stage 3 — Kabani"
+            "Item Name,Item Type,Chest No,Participant Name,Group,Category,School,Stage",
+            "Bharatanatyam,Individual,101,Meenakshi S. Nair,Red House,High School,\"Providence Girls HSS, Kozhikode\",Stage 1 — Nila",
+            "Arabic Song,Individual,102,Muhammed Nihal,فلاح,Junior,,Stage 2 — Periyar",
+            "Oppana,Group,TBD,Team Blue — Aysha & Group,Blue House,High School,,Stage 1 — Nila",
+            "Group Song,Group,LOT,Team Emerald — Rahul & Group,Green House,Senior,,Stage 2 — Periyar"
           ].join("\n");
       const blob = new Blob(["\uFEFF" + content], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
@@ -11091,6 +11200,82 @@
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
+    };
+
+    window.exportCsvData = (type) => {
+      const eventPrefix = (activeEventCode || "FEST").replace(/[^A-Z0-9_-]/gi, "_");
+      if (type === "items") {
+        const items = Array.isArray(window.state?.items) ? window.state.items : [];
+        if (items.length === 0) {
+          window.showToast("No competition items available to export");
+          return;
+        }
+        const rows = [
+          ["Item Name", "Malayalam Name", "Category", "Item Type", "Stage", "Criterion 1", "Criterion 2", "Criterion 3", "Criterion 4"],
+          ...items.map(it => {
+            const crit = resolveItemCriteria(it);
+            return [
+              it.name || "",
+              it.malayalamName || "",
+              it.category || "General",
+              resolveItemType(it),
+              it.stage || "",
+              crit[0] || "",
+              crit[1] || "",
+              crit[2] || "",
+              crit[3] || ""
+            ];
+          })
+        ];
+        const content = rows.map(r => r.map(csvEscapeCell).join(",")).join("\n");
+        const blob = new Blob(["\uFEFF" + content], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${eventPrefix}_competition_items.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        window.showToast(`Exported ${items.length} competition ${items.length === 1 ? "item" : "items"} to CSV`);
+        return;
+      }
+
+      const participants = Array.isArray(window.state?.participants) ? window.state.participants : [];
+      if (participants.length === 0) {
+        window.showToast("No registered participants available to export");
+        return;
+      }
+      const itemsMap = new Map((window.state?.items || []).map(it => [it.id, it]));
+      const groupsMap = new Map((window.state?.groups || []).map(g => [g.id, g]));
+      const rows = [
+        ["Item Name", "Item Type", "Chest No", "Participant Name", "Group", "Category", "School", "Stage"],
+        ...participants.map(p => {
+          const item = itemsMap.get(p.itemId);
+          const grp = p.groupId ? groupsMap.get(p.groupId) : null;
+          return [
+            item?.name || "",
+            resolveItemType(item),
+            isPendingLotChestNo(p.chestNo) ? "TBD" : (p.chestNo || ""),
+            p.name || "",
+            grp?.name || p.groupName || "",
+            item?.category || "General",
+            p.school || "",
+            item?.stage || ""
+          ];
+        })
+      ];
+      const content = rows.map(r => r.map(csvEscapeCell).join(",")).join("\n");
+      const blob = new Blob(["\uFEFF" + content], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${eventPrefix}_participants_chest_numbers.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      window.showToast(`Exported ${participants.length} ${participants.length === 1 ? "entry" : "entries"} to CSV`);
     };
 
     let csvAiRunId = 0;
@@ -11324,17 +11509,18 @@
         submitBtn.textContent = `Import ${itemsToCreate.length} ${itemsToCreate.length === 1 ? "Item" : "Items"} to ${activeEventCode}`;
       } else {
         const itemIdx = findColIndex(headers, ["itemname", "item", "competitionitem", "event", "eventname", "itemid"]);
-        const chestIdx = findColIndex(headers, ["chestno", "chestnumber", "chest", "bib", "code"]);
-        const nameIdx = findColIndex(headers, ["participantname", "name", "studentname", "contestant"]);
+        const typeIdx = findColIndex(headers, ["itemtype", "type", "eventtype"]);
+        const chestIdx = findColIndex(headers, ["chestno", "chestnumber", "chest", "bib", "code", "lotno", "lot"]);
+        const nameIdx = findColIndex(headers, ["participantname", "teamgroupname", "teamname", "teamleader", "name", "studentname", "contestant"]);
         const schoolIdx = findColIndex(headers, ["school", "institution", "college", "schoolinstitution"]);
-        const groupIdx = findColIndex(headers, ["group", "groupname", "house", "team"]);
+        const groupIdx = findColIndex(headers, ["group", "groupname", "house", "housegroup", "team"]);
         const catIdx = findColIndex(headers, ["category", "cat", "division"]);
         const stageIdx = findColIndex(headers, ["stage", "venue"]);
         const mlIdx = findColIndex(headers, ["malayalamname", "malayalam", "mlname"]);
 
-        if (itemIdx === -1 || chestIdx === -1 || nameIdx === -1) {
+        if (itemIdx === -1 || nameIdx === -1) {
           previewBox?.classList.add("hidden");
-          showCsvError('CSV header must include "Item Name", "Chest No", and "Participant Name" columns.');
+          showCsvError('CSV header must include "Item Name" and "Participant Name" columns (plus "Chest No" for Individual items).');
           return;
         }
 
@@ -11355,19 +11541,22 @@
         });
 
         const existingChestByItem = new Set(
-          (window.state.participants || []).map(p => `${p.itemId}__${String(p.chestNo).trim().toUpperCase()}`)
+          (window.state.participants || [])
+            .filter(p => !isPendingLotChestNo(p.chestNo))
+            .map(p => `${p.itemId}__${sanitizeChestNo(p.chestNo)}`)
         );
 
         rows.slice(1).forEach((cols, rIdx) => {
           const lineNum = rIdx + 2;
           const rawItem = String(cols[itemIdx] || "").normalize("NFC").trim().replace(/\s+/g, " ").slice(0, 120);
-          const chestNo = sanitizeChestNo(cols[chestIdx]);
+          const rawChestCell = chestIdx !== -1 ? String(cols[chestIdx] || "").trim() : "";
+          const rawRowType = typeIdx !== -1 ? String(cols[typeIdx] || "").trim() : "";
           const partName = String(cols[nameIdx] || "").normalize("NFC").trim().replace(/\s+/g, " ").slice(0, 120);
           const school = schoolIdx !== -1 ? String(cols[schoolIdx] || "").normalize("NFC").trim().slice(0, 160) : "";
           const rawGroup = groupIdx !== -1 ? String(cols[groupIdx] || "").normalize("NFC").trim().replace(/\s+/g, " ").slice(0, 80) : "";
 
-          if (!rawItem || !chestNo || !partName) {
-            warnings.push(`Row ${lineNum}: Missing Item Name, valid Chest No (A-Z/0-9/-), or Participant Name — skipped.`);
+          if (!rawItem || !partName) {
+            warnings.push(`Row ${lineNum}: Missing Item Name or Participant / Team Name — skipped.`);
             return;
           }
 
@@ -11390,15 +11579,15 @@
             const category = rowCat || "General";
             const stage = (stageIdx !== -1 ? String(cols[stageIdx] || "").normalize("NFC").trim() : "") || "Stage 1 — Nila";
             const malayalamName = mlIdx !== -1 ? String(cols[mlIdx] || "").normalize("NFC").trim().slice(0, 120) : "";
-            const inferredItemType = inferItemTypeFromMeta(rawItem, malayalamName);
+            const resolvedNewType = normalizeItemType(rawRowType, rawItem, malayalamName);
             itemObj = {
               id: `item_csv_${baseTs}_${itemsToCreate.length}`,
               name: rawItem,
               malayalamName,
               category,
-              itemType: inferredItemType,
+              itemType: resolvedNewType,
               stage: stage.slice(0, 60),
-              criteria: normalizeCriteriaArray(null, rawItem, malayalamName, inferredItemType)
+              criteria: normalizeCriteriaArray(null, rawItem, malayalamName, resolvedNewType)
             };
             itemsToCreate.push(itemObj);
             itemLookup.set(normalizeCsvLookupKey(itemObj.id), itemObj);
@@ -11408,12 +11597,30 @@
             itemLookup.set(`${createdNameKey}__${createdCatKey}`, itemObj);
           }
 
-          const chestKey = `${itemObj.id}__${chestNo}`;
-          if (existingChestByItem.has(chestKey)) {
-            warnings.push(`Row ${lineNum}: Chest #${chestNo} is already registered for "${itemObj.name}" — skipped.`);
-            return;
+          const resolvedItemType = resolveItemType(itemObj);
+          const isGroupRow = resolvedItemType === "Group" || String(rawRowType).trim().toLowerCase() === "group";
+
+          let chestNo = "";
+          if (isPendingLotChestNo(rawChestCell)) {
+            if (isGroupRow) {
+              chestNo = "TBD";
+            } else {
+              warnings.push(`Row ${lineNum}: Missing valid Chest No for Individual item "${itemObj.name}" — skipped.`);
+              return;
+            }
+          } else {
+            chestNo = sanitizeChestNo(rawChestCell);
+            if (!chestNo) {
+              warnings.push(`Row ${lineNum}: Invalid Chest No "${rawChestCell}" (use A-Z/0-9/-) — skipped.`);
+              return;
+            }
+            const chestKey = `${itemObj.id}__${chestNo}`;
+            if (existingChestByItem.has(chestKey)) {
+              warnings.push(`Row ${lineNum}: Chest #${chestNo} is already registered for "${itemObj.name}" — skipped.`);
+              return;
+            }
+            existingChestByItem.add(chestKey);
           }
-          existingChestByItem.add(chestKey);
 
           let groupId = "";
           let groupName = "";
@@ -11444,6 +11651,7 @@
             itemId: itemObj.id,
             itemName: itemObj.name,
             itemCategory: itemObj.category,
+            itemType: resolvedItemType,
             chestNo,
             name: partName,
             school,
@@ -11452,16 +11660,17 @@
           });
         });
 
-        previewHead.innerHTML = `<tr><th class="py-2 px-3">Chest No</th><th class="py-2 px-3">Item</th><th class="py-2 px-3">Participant</th><th class="py-2 px-3">School</th><th class="py-2 px-3">Group</th></tr>`;
+        previewHead.innerHTML = `<tr><th class="py-2 px-3">Chest No</th><th class="py-2 px-3">Item</th><th class="py-2 px-3">Type</th><th class="py-2 px-3">Participant / Team</th><th class="py-2 px-3">School</th><th class="py-2 px-3">Group</th></tr>`;
         previewBody.innerHTML = participantsToCreate.slice(0, 8).map(p => `
           <tr>
-            <td class="py-2 px-3 font-bold tabular-nums text-amber-800">#${escapeHtml(p.chestNo)}</td>
+            <td class="py-2 px-3 font-bold tabular-nums text-amber-800">${isPendingLotChestNo(p.chestNo) ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-900 border border-amber-200/80">Lot TBD</span>` : `#${escapeHtml(p.chestNo)}`}</td>
             <td class="py-2 px-3 font-medium text-stone-800">${escapeHtml(p.itemName)} <span class="text-stone-500 font-normal">(${escapeHtml(p.itemCategory)})</span></td>
+            <td class="py-2 px-3">${renderItemTypeBadgeHtml(p.itemType)}</td>
             <td class="py-2 px-3 font-semibold text-stone-900">${escapeHtml(p.name)}</td>
             <td class="py-2 px-3 text-stone-600">${escapeHtml(p.school || "—")}</td>
             <td class="py-2 px-3 text-stone-700">${escapeHtml(p.groupName || "Unassigned")}</td>
           </tr>
-        `).join("") || `<tr><td colspan="5" class="py-4 px-3 text-center text-stone-500">No new participants to import.</td></tr>`;
+        `).join("") || `<tr><td colspan="6" class="py-4 px-3 text-center text-stone-500">No new participants to import.</td></tr>`;
 
         const extras = [
           itemsToCreate.length ? `${itemsToCreate.length} new items` : "",
@@ -11518,7 +11727,7 @@
         ]);
       }
 
-      const cleanParticipants = participantsToCreate.map(({ itemName, itemCategory, ...rest }) => rest);
+      const cleanParticipants = participantsToCreate.map(({ itemName, itemCategory, itemType, ...rest }) => rest);
 
       // Update local state immediately scoped to activeEventCode
       window.state.groups = [...(window.state.groups || []), ...groupsToCreate];
@@ -11973,20 +12182,6 @@
       const groupSelect = document.getElementById(`edit-part-group-${partId}`);
       const schoolInput = document.getElementById(`edit-part-school-${partId}`);
 
-      const chestNo = sanitizeChestNo(chestInput?.value || "");
-      if (!chestNo) {
-        window.showToast("Valid chest number is required (letters, numbers, or hyphens)");
-        if (chestInput) chestInput.focus();
-        return;
-      }
-
-      const name = (nameInput?.value || "").trim().slice(0, 120);
-      if (!name) {
-        window.showToast("Participant / team name is required");
-        if (nameInput) nameInput.focus();
-        return;
-      }
-
       const school = (schoolInput?.value || "").trim().slice(0, 160);
       const linkedScores = window.state.scores.filter(s => s.participantId === partId);
       const requestedItemId = itemSelect && !itemSelect.disabled
@@ -11999,21 +12194,55 @@
       }
 
       const itemId = requestedItemId;
-      if (!itemId || !window.state.items.some(it => it.id === itemId)) {
+      const targetItem = window.state.items.find(it => it.id === itemId);
+      if (!itemId || !targetItem) {
         window.showToast("Please select a valid competition item");
         return;
       }
+      const isGroupItem = resolveItemType(targetItem) === "Group";
 
-      const duplicatePart = window.state.participants.find(
-        other => other.id !== partId && other.itemId === itemId && sanitizeChestNo(other.chestNo) === chestNo
-      );
-      if (duplicatePart) {
-        window.showToast(`Chest #${chestNo} is already registered for this item (${duplicatePart.name})`);
-        if (chestInput) {
-          chestInput.focus();
-          chestInput.select();
+      const rawChest = String(chestInput?.value || "").trim();
+      let chestNo = "";
+      if (isPendingLotChestNo(rawChest)) {
+        if (isGroupItem && linkedScores.length === 0) {
+          chestNo = "TBD";
+        } else {
+          window.showToast(
+            linkedScores.length > 0
+              ? "A valid chest number is required once judge scores exist"
+              : "Valid chest number is required for Individual items (letters, numbers, or hyphens)"
+          );
+          if (chestInput) chestInput.focus();
+          return;
         }
+      } else {
+        chestNo = sanitizeChestNo(rawChest);
+        if (!chestNo) {
+          window.showToast("Valid chest number is required (letters, numbers, or hyphens)");
+          if (chestInput) chestInput.focus();
+          return;
+        }
+      }
+
+      const name = (nameInput?.value || "").trim().slice(0, 120);
+      if (!name) {
+        window.showToast("Participant / team name is required");
+        if (nameInput) nameInput.focus();
         return;
+      }
+
+      if (!isPendingLotChestNo(chestNo)) {
+        const duplicatePart = window.state.participants.find(
+          other => other.id !== partId && other.itemId === itemId && !isPendingLotChestNo(other.chestNo) && sanitizeChestNo(other.chestNo) === chestNo
+        );
+        if (duplicatePart) {
+          window.showToast(`Chest #${chestNo} is already registered for this item (${duplicatePart.name})`);
+          if (chestInput) {
+            chestInput.focus();
+            chestInput.select();
+          }
+          return;
+        }
       }
 
       const groupId = groupSelect ? (groupSelect.value || "") : (existingPart.groupId || "");
@@ -12043,7 +12272,11 @@
       if (typeof window.renderPublicView === "function") {
         window.renderPublicView();
       }
-      window.showToast(`Updated Chest #${chestNo} — ${name}`);
+      window.showToast(
+        isPendingLotChestNo(chestNo)
+          ? `Updated ${name} (Lot TBD)`
+          : `Updated Chest #${chestNo} — ${name}`
+      );
 
       try {
         const batch = writeBatch(db);
@@ -13590,7 +13823,7 @@
                           </span>
                           <div class="min-w-0">
                             <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                              <span class="text-xs font-bold text-amber-800 tabular-nums shrink-0">Chest #${escapeHtml(r.participant.chestNo)}</span>
+                              <span class="text-xs font-bold text-amber-800 tabular-nums shrink-0">${isPendingLotChestNo(r.participant.chestNo) ? "Lot TBD" : `Chest #${escapeHtml(r.participant.chestNo)}`}</span>
                               <span class="text-sm sm:text-base font-bold text-stone-900 truncate">${escapeHtml(r.participant.name)}</span>
                             </div>
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-500 mt-0.5">
