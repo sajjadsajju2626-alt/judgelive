@@ -5846,6 +5846,7 @@
       activeAdminJudgeStageTab = nextStage;
       window.hideAdminJudgesError();
       renderAdminJudgesForm(true);
+      if (typeof persistSessionNavState === "function") persistSessionNavState();
     };
 
     function renderAdminJudgesForm(forceSyncInputs = false) {
@@ -6070,11 +6071,60 @@
       document.getElementById("event-code-error").classList.add("hidden");
     };
 
-    // Android / Mobile Phone Back Button (History API & popstate) Navigation
+    // Android / Mobile Phone Back Button (History API & popstate) Navigation + Refresh Session Persistence
     const BACK_EXIT_CONFIRM_WINDOW_MS = 2500;
+    const SESSION_NAV_STATE_KEY = "kalolsavam_active_nav_session_v1";
     let lastBackExitPromptAt = 0;
     let backExitRearmTimer = null;
     let ignorePopstateState = null;
+    let isBootstrappingRoute = true;
+    let currentNavSeq = 1;
+    let pendingRestoredTabItemId = "";
+
+    function nextNavSeq() {
+      currentNavSeq = (Number(currentNavSeq) || 0) + 1;
+      return currentNavSeq;
+    }
+
+    function readSavedSessionNavState() {
+      try {
+        const raw = sessionStorage.getItem(SESSION_NAV_STATE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return null;
+        return parsed;
+      } catch {
+        return null;
+      }
+    }
+
+    function persistSessionNavState(routeOverride = "") {
+      if (isBootstrappingRoute) return;
+      const route = routeOverride || getCurrentLogicalRoute();
+      const tabSelectEl = document.getElementById("tab-item-select");
+      const selectedTabItemId = (tabSelectEl && tabSelectEl.value) ? tabSelectEl.value : (pendingRestoredTabItemId || "");
+      const payload = {
+        route,
+        eventCode: activeEventCode || "",
+        isAdminUnlocked: Boolean(isAdminUnlocked),
+        isMasterAdmin: Boolean(isMasterAdmin),
+        isWorkspaceAuthenticated: Boolean(isWorkspaceAuthenticated),
+        isPublicMode: Boolean(isPublicMode),
+        publicOpenedFromAdmin: Boolean(publicOpenedFromAdmin),
+        isStageTvMode: Boolean(isStageTvMode),
+        adminSubTab: activeAdminSubTab || "branding",
+        adminJudgeStageTab: activeAdminJudgeStageTab || "",
+        publicTab: activePublicTab || "standings",
+        lastAuthenticatedView: lastAuthenticatedView || "judge",
+        tabItemId: selectedTabItemId,
+        isAutoRotateEnabled: Boolean(isAutoRotateEnabled),
+        navSeq: currentNavSeq,
+        savedAt: Date.now()
+      };
+      try {
+        sessionStorage.setItem(SESSION_NAV_STATE_KEY, JSON.stringify(payload));
+      } catch {}
+    }
 
     function getCurrentLogicalRoute() {
       if (isStageTvMode) return "tv-mode";
@@ -6117,34 +6167,36 @@
       window.closeDeleteEventModal();
     }
 
-    function buildRouteHistoryPayload(route) {
+    function buildRouteHistoryPayload(route, seqOverride = null) {
       const hasActive = Boolean(activeEventCode) && !isSwitchingEvent;
+      const navSeq = typeof seqOverride === "number" ? seqOverride : currentNavSeq;
       if (route === "exit-guard") {
-        return { appRoute: "exit-guard", depth: 0, eventCode: "" };
+        return { appRoute: "exit-guard", depth: 0, eventCode: "", navSeq };
       }
       if (route === "welcome") {
-        return { appRoute: "welcome", depth: 1, eventCode: "" };
+        return { appRoute: "welcome", depth: 1, eventCode: "", navSeq };
       }
       if (route === "judge") {
-        return { appRoute: "judge", depth: 2, eventCode: activeEventCode || "" };
+        return { appRoute: "judge", depth: 2, eventCode: activeEventCode || "", navSeq };
       }
       if (route === "public") {
         return {
           appRoute: "public",
           depth: publicOpenedFromAdmin && isAdminUnlocked ? 4 : 2,
-          eventCode: activeEventCode || ""
+          eventCode: activeEventCode || "",
+          navSeq
         };
       }
       if (route === "admin" && !hasActive) {
-        return { appRoute: "admin", depth: 2, eventCode: "", masterMode: true };
+        return { appRoute: "admin", depth: 2, eventCode: "", masterMode: true, navSeq };
       }
       if (route === "tabulation" || route === "admin") {
-        return { appRoute: route, depth: 3, eventCode: activeEventCode || "", masterMode: false };
+        return { appRoute: route, depth: 3, eventCode: activeEventCode || "", masterMode: false, navSeq };
       }
       if (route === "tv-mode") {
-        return { appRoute: "tv-mode", depth: 4, eventCode: activeEventCode || "" };
+        return { appRoute: "tv-mode", depth: 4, eventCode: activeEventCode || "", navSeq };
       }
-      return { appRoute: "welcome", depth: 1, eventCode: "" };
+      return { appRoute: "welcome", depth: 1, eventCode: "", navSeq };
     }
 
     function getRouteHash(route) {
@@ -6168,77 +6220,127 @@
       clearBackExitPrompt();
       if (getCurrentLogicalRoute() === "welcome" && window.history.state?.appRoute === "exit-guard") {
         try {
-          window.history.pushState(buildRouteHistoryPayload("welcome"), "", "#welcome");
+          window.history.pushState(buildRouteHistoryPayload("welcome", nextNavSeq()), "", "#welcome");
+          persistSessionNavState("welcome");
         } catch {}
       }
     }
 
-    function initAppHistory() {
+    function initAppHistory(restoredRoute = "welcome") {
+      const target = buildRouteHistoryPayload(restoredRoute);
+      const existing = window.history.state;
       try {
-        window.history.replaceState(buildRouteHistoryPayload("exit-guard"), "", "#welcome");
-        window.history.pushState(buildRouteHistoryPayload("welcome"), "", "#welcome");
+        // On browser refresh, preserve the existing back-navigation stack if the browser's
+        // current history entry already represents this restored route & depth.
+        if (
+          existing &&
+          typeof existing.depth === "number" &&
+          existing.appRoute === target.appRoute &&
+          existing.depth === target.depth
+        ) {
+          const existingSeq = Number(existing.navSeq);
+          if (Number.isFinite(existingSeq) && existingSeq > 0) {
+            currentNavSeq = Math.max(currentNavSeq, existingSeq);
+          }
+          window.history.replaceState(buildRouteHistoryPayload(restoredRoute, currentNavSeq), "", getRouteHash(restoredRoute));
+          return;
+        }
+
+        // Fresh tab or hard reload without matching history.state: build a clean parent stack
+        // ending at restoredRoute without ever triggering history.go().
+        const stack = [];
+        if (restoredRoute === "welcome") {
+          stack.push("exit-guard", "welcome");
+        } else if (target.depth === 2) {
+          stack.push("exit-guard", "welcome", restoredRoute);
+        } else if (target.depth === 3) {
+          stack.push("exit-guard", "welcome", "judge", restoredRoute);
+        } else if (target.depth === 4) {
+          const parentRoute = restoredRoute === "tv-mode" ? "tabulation" : "admin";
+          stack.push("exit-guard", "welcome", "judge", parentRoute, restoredRoute);
+        } else {
+          stack.push("exit-guard", "welcome");
+        }
+
+        stack.forEach((stepRoute, idx) => {
+          const payload = buildRouteHistoryPayload(stepRoute, nextNavSeq());
+          if (idx === 0) {
+            window.history.replaceState(payload, "", getRouteHash(stepRoute));
+          } else {
+            window.history.pushState(payload, "", getRouteHash(stepRoute));
+          }
+        });
       } catch {}
     }
 
     function syncHistoryForRoute(route, options = {}) {
       const { fromPopstate = false, skipHistorySync = false, ensureJudgeBase = false } = options;
       clearBackExitPrompt();
-      if (fromPopstate || skipHistorySync) return;
+      if (fromPopstate || skipHistorySync) {
+        persistSessionNavState(route);
+        return;
+      }
 
-      const target = buildRouteHistoryPayload(route);
       const curState = window.history.state;
       const curDepth = typeof curState?.depth === "number" ? curState.depth : -1;
       const curRoute = curState?.appRoute || "";
+      const target = buildRouteHistoryPayload(route, nextNavSeq());
 
       try {
         if (route === "welcome") {
-          if (curRoute === "welcome" && curDepth === 1) return;
+          if (curRoute === "welcome" && curDepth === 1) {
+            window.history.replaceState(target, "", "#welcome");
+            persistSessionNavState("welcome");
+            return;
+          }
           if (curRoute === "exit-guard" || curDepth < 1) {
             window.history.pushState(target, "", "#welcome");
+            persistSessionNavState("welcome");
             return;
           }
-          if (curDepth > 1) {
-            setIgnorePopstateTarget("welcome");
-            window.history.go(-(curDepth - 1));
-            return;
-          }
+          // Replace in-place instead of async history.go(-delta) so refreshes never step back
           window.history.replaceState(target, "", "#welcome");
+          persistSessionNavState("welcome");
           return;
         }
 
         if (ensureJudgeBase && (route === "tabulation" || route === "admin") && activeEventCode && !isSwitchingEvent) {
-          const judgePayload = buildRouteHistoryPayload("judge");
+          const judgePayload = buildRouteHistoryPayload("judge", nextNavSeq());
           if (curDepth >= 2) {
             window.history.replaceState(judgePayload, "", "#judge");
           } else {
             if (curDepth < 1) {
-              window.history.replaceState(buildRouteHistoryPayload("exit-guard"), "", "#welcome");
-              window.history.pushState(buildRouteHistoryPayload("welcome"), "", "#welcome");
+              window.history.replaceState(buildRouteHistoryPayload("exit-guard", nextNavSeq()), "", "#welcome");
+              window.history.pushState(buildRouteHistoryPayload("welcome", nextNavSeq()), "", "#welcome");
             }
             window.history.pushState(judgePayload, "", "#judge");
           }
-          window.history.pushState(target, "", getRouteHash(route));
+          const finalPayload = buildRouteHistoryPayload(route, nextNavSeq());
+          window.history.pushState(finalPayload, "", getRouteHash(route));
+          persistSessionNavState(route);
           return;
         }
 
         if (curRoute === route && curDepth === target.depth) {
           window.history.replaceState(target, "", getRouteHash(route));
+          persistSessionNavState(route);
           return;
         }
 
         if (curDepth < target.depth) {
           if (curDepth < 1 && target.depth >= 2) {
-            window.history.replaceState(buildRouteHistoryPayload("exit-guard"), "", "#welcome");
-            window.history.pushState(buildRouteHistoryPayload("welcome"), "", "#welcome");
+            window.history.replaceState(buildRouteHistoryPayload("exit-guard", nextNavSeq()), "", "#welcome");
+            window.history.pushState(buildRouteHistoryPayload("welcome", nextNavSeq()), "", "#welcome");
           }
-          window.history.pushState(target, "", getRouteHash(route));
-        } else if (curDepth === target.depth) {
-          window.history.replaceState(target, "", getRouteHash(route));
+          const pushPayload = buildRouteHistoryPayload(route, nextNavSeq());
+          window.history.pushState(pushPayload, "", getRouteHash(route));
         } else {
-          setIgnorePopstateTarget(route);
-          window.history.go(-(curDepth - target.depth));
+          // curDepth >= target.depth: update current history entry synchronously via replaceState
+          // rather than async history.go(-delta) to prevent reload/popstate race conditions.
+          window.history.replaceState(target, "", getRouteHash(route));
         }
       } catch {}
+      persistSessionNavState(route);
     }
 
     function showEventEntryView(allowCancel, options = {}) {
@@ -6268,7 +6370,7 @@
       input.value = activeEventCode || "";
       if (options.clearPublicQuery && typeof window.history.replaceState === "function") {
         try {
-          window.history.replaceState(buildRouteHistoryPayload("welcome"), "", window.location.pathname + "#welcome");
+          window.history.replaceState(buildRouteHistoryPayload("welcome", nextNavSeq()), "", window.location.pathname + "#welcome");
         } catch {}
       }
       syncHistoryForRoute("welcome", options);
@@ -6281,7 +6383,10 @@
         keepMasterAdmin = false,
         targetView = "judge",
         initialJudgeSession = null,
-        hasCloudStages = false
+        hasCloudStages = false,
+        initialAdminSubTab = "branding",
+        initialAdminJudgeStageTab = "",
+        skipHistorySync = false
       } = options;
       if (typeof stopPublicClockTimer === "function") stopPublicClockTimer();
       isPublicMode = false;
@@ -6330,11 +6435,15 @@
       if (typeof window.resetAdminItemsFilterAndEdit === "function") window.resetAdminItemsFilterAndEdit();
 
       hasCloudStagesDoc = Boolean(hasCloudStages);
-      activeAdminSubTab = "branding";
-      activeAdminJudgeStageTab = getConfiguredStages()[0] || "Stage 1";
+      const configuredStages = getConfiguredStages();
+      const restoredSubTab = ADMIN_SUB_TABS.includes(initialAdminSubTab) ? initialAdminSubTab : "branding";
+      activeAdminSubTab = restoredSubTab;
+      activeAdminJudgeStageTab = (initialAdminJudgeStageTab && configuredStages.includes(initialAdminJudgeStageTab))
+        ? initialAdminJudgeStageTab
+        : (configuredStages[0] || "Stage 1");
       applyBrandingUI();
       renderAdminStagesManager();
-      window.switchAdminTab("branding", { skipScroll: true });
+      window.switchAdminTab(restoredSubTab, { skipScroll: true });
       initJudgeSession();
       if (initialJudgeSession && !activeJudgeSession) {
         activeJudgeSession = { ...initialJudgeSession };
@@ -6345,7 +6454,8 @@
       window.refreshAllSelects();
       applyAdminAccessUI();
       window.switchView(targetView, {
-        ensureJudgeBase: targetView === "tabulation" || targetView === "admin"
+        skipHistorySync,
+        ensureJudgeBase: !skipHistorySync && (targetView === "tabulation" || targetView === "admin")
       });
 
       attachListeners();
@@ -6975,9 +7085,18 @@
     document.addEventListener("keydown", ensureWelcomeGuardOnInteraction, { passive: true });
 
     window.addEventListener("popstate", (event) => {
+      // Ignore any browser-synthesized popstate events fired during page load/refresh restoration
+      if (isBootstrappingRoute) return;
+
       const targetState = event.state;
       const targetRoute = targetState?.appRoute || "";
+      const targetSeq = Number(targetState?.navSeq);
       const currentRoute = getCurrentLogicalRoute();
+
+      // Ignore reload / same-entry popstate events where navSeq matches our current active entry
+      if (Number.isFinite(targetSeq) && targetSeq === currentNavSeq) {
+        return;
+      }
 
       if (
         ignorePopstateState &&
@@ -7017,27 +7136,33 @@
 
       // Stage / TV Mode -> Exit TV Mode and return to Live Tabulation
       if (currentRoute === "tv-mode" || isStageTvMode) {
+        if (Number.isFinite(targetSeq) && targetSeq > 0) currentNavSeq = targetSeq;
         window.exitStageTvMode(true, { fromPopstate: true });
         if (targetRoute !== "tabulation") {
-          try { window.history.replaceState(buildRouteHistoryPayload("tabulation"), "", "#tabulation"); } catch {}
+          try { window.history.replaceState(buildRouteHistoryPayload("tabulation", nextNavSeq()), "", "#tabulation"); } catch {}
         }
+        persistSessionNavState("tabulation");
         return;
       }
 
       // Admin Panel or Live Tabulation -> Return to Judge Portal (or Welcome if Master Setup with no active event)
       if (currentRoute === "admin" || currentRoute === "tabulation") {
         if (activeEventCode && !isSwitchingEvent) {
+          if (Number.isFinite(targetSeq) && targetSeq > 0) currentNavSeq = targetSeq;
           window.switchView("judge", { fromPopstate: true });
           if (targetRoute !== "judge") {
-            try { window.history.replaceState(buildRouteHistoryPayload("judge"), "", "#judge"); } catch {}
+            try { window.history.replaceState(buildRouteHistoryPayload("judge", nextNavSeq()), "", "#judge"); } catch {}
           }
+          persistSessionNavState("judge");
         } else {
           isAdminUnlocked = false;
           isMasterAdmin = false;
+          if (Number.isFinite(targetSeq) && targetSeq > 0) currentNavSeq = targetSeq;
           showEventEntryView(false, { fromPopstate: true });
           if (targetRoute !== "welcome") {
-            try { window.history.replaceState(buildRouteHistoryPayload("welcome"), "", "#welcome"); } catch {}
+            try { window.history.replaceState(buildRouteHistoryPayload("welcome", nextNavSeq()), "", "#welcome"); } catch {}
           }
+          persistSessionNavState("welcome");
         }
         return;
       }
@@ -7048,19 +7173,23 @@
           publicOpenedFromAdmin = false;
           isPublicMode = false;
           if (typeof stopPublicClockTimer === "function") stopPublicClockTimer();
+          if (Number.isFinite(targetSeq) && targetSeq > 0) currentNavSeq = targetSeq;
           window.switchView("admin", { fromPopstate: true });
           if (targetRoute !== "admin") {
-            try { window.history.replaceState(buildRouteHistoryPayload("admin"), "", "#admin"); } catch {}
+            try { window.history.replaceState(buildRouteHistoryPayload("admin", nextNavSeq()), "", "#admin"); } catch {}
           }
+          persistSessionNavState("admin");
         } else {
           detachListeners();
           isWorkspaceAuthenticated = false;
           activeEventCode = "";
           window.state = getEmptyEventState();
+          if (Number.isFinite(targetSeq) && targetSeq > 0) currentNavSeq = targetSeq;
           showEventEntryView(false, { fromPopstate: true, clearPublicQuery: true });
           if (targetRoute !== "welcome") {
-            try { window.history.replaceState(buildRouteHistoryPayload("welcome"), "", window.location.pathname + "#welcome"); } catch {}
+            try { window.history.replaceState(buildRouteHistoryPayload("welcome", nextNavSeq()), "", window.location.pathname + "#welcome"); } catch {}
           }
+          persistSessionNavState("welcome");
         }
         return;
       }
@@ -7068,11 +7197,13 @@
       // Judge Portal -> Navigate back to initial "Enter Festival Code" screen
       if (currentRoute === "judge") {
         stopAutoRotateTimer(true);
+        if (Number.isFinite(targetSeq) && targetSeq > 0) currentNavSeq = targetSeq;
         const canReturn = Boolean(activeEventCode && (isAdminUnlocked || (isWorkspaceAuthenticated && activeJudgeSession)));
         showEventEntryView(canReturn, { fromPopstate: true });
         if (targetRoute !== "welcome") {
-          try { window.history.replaceState(buildRouteHistoryPayload("welcome"), "", "#welcome"); } catch {}
+          try { window.history.replaceState(buildRouteHistoryPayload("welcome", nextNavSeq()), "", "#welcome"); } catch {}
         }
+        persistSessionNavState("welcome");
       }
     });
 
@@ -7255,7 +7386,10 @@
           : "all";
       }
 
-      if (currentTabItem && window.state.items.some(i => i.id === currentTabItem)) {
+      if (pendingRestoredTabItemId && window.state.items.some(i => i.id === pendingRestoredTabItemId)) {
+        document.getElementById("tab-item-select").value = pendingRestoredTabItemId;
+        pendingRestoredTabItemId = "";
+      } else if (currentTabItem && window.state.items.some(i => i.id === currentTabItem)) {
         document.getElementById("tab-item-select").value = currentTabItem;
       }
       if (currentAdminPartItem && window.state.items.some(i => i.id === currentAdminPartItem)) {
@@ -8593,21 +8727,27 @@
       const total = selectEl.options.length;
       const nextIdx = (selectEl.selectedIndex + delta + total) % total;
       selectEl.selectedIndex = nextIdx;
+      pendingRestoredTabItemId = "";
       autoRotateSecondsLeft = 10;
       updateAutoRotateUI();
       window.renderTabulation();
+      persistSessionNavState();
     };
 
     window.handleManualTabItemChange = () => {
+      pendingRestoredTabItemId = "";
       autoRotateSecondsLeft = 10;
       updateAutoRotateUI();
       window.renderTabulation();
+      persistSessionNavState();
     };
 
-    window.toggleAutoRotateItems = () => {
+    window.toggleAutoRotateItems = (options = {}) => {
+      const { silent = false } = options || {};
       if (isAutoRotateEnabled) {
         stopAutoRotateTimer(true);
-        window.showToast("Auto-Rotate Items turned OFF");
+        persistSessionNavState();
+        if (!silent) window.showToast("Auto-Rotate Items turned OFF");
         return;
       }
       isAutoRotateEnabled = true;
@@ -8633,7 +8773,8 @@
           updateAutoRotateUI();
         }
       }, 1000);
-      window.showToast("Auto-Rotate Items ON (cycles every 10s)");
+      persistSessionNavState();
+      if (!silent) window.showToast("Auto-Rotate Items ON (cycles every 10s)");
     };
 
     function applyStageTvModeUI() {
@@ -8665,20 +8806,23 @@
       updateAutoRotateUI();
     }
 
-    window.enterStageTvMode = () => {
+    window.enterStageTvMode = (options = {}) => {
+      const { fromRestore = false, skipHistorySync = false } = options || {};
       if (!activeEventCode || !isAdminUnlocked) return;
       isStageTvMode = true;
       applyStageTvModeUI();
       window.renderTabulation();
-      syncHistoryForRoute("tv-mode");
-      try {
-        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-          Promise.resolve(document.documentElement.requestFullscreen())
-            .then(() => { didEnterBrowserFullscreen = true; })
-            .catch(() => { didEnterBrowserFullscreen = false; });
+      syncHistoryForRoute("tv-mode", { skipHistorySync });
+      if (!fromRestore) {
+        try {
+          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+            Promise.resolve(document.documentElement.requestFullscreen())
+              .then(() => { didEnterBrowserFullscreen = true; })
+              .catch(() => { didEnterBrowserFullscreen = false; });
+          }
+        } catch {
+          didEnterBrowserFullscreen = false;
         }
-      } catch {
-        didEnterBrowserFullscreen = false;
       }
     };
 
@@ -11453,6 +11597,7 @@
         window.renderAdminLists();
       }
       updateAdminSubTabCounts();
+      if (typeof persistSessionNavState === "function") persistSessionNavState();
     };
 
     window.handleAdminSubTabsKeydown = (e) => {
@@ -12935,6 +13080,7 @@
       });
 
       window.renderPublicView();
+      if (typeof persistSessionNavState === "function") persistSessionNavState();
     };
 
     window.clearPublicResultsFilters = () => {
@@ -13401,7 +13547,8 @@
       syncHistoryForRoute("public", { skipHistorySync });
     }
 
-    async function verifyAndOpenPublicPortal(rawCode, triggerBtn = null) {
+    async function verifyAndOpenPublicPortal(rawCode, triggerBtn = null, options = {}) {
+      const { preserveTab = false, skipHistorySync = false } = options || {};
       const normalized = normalizeEventCode(rawCode);
       if (!isValidEventCode(normalized)) {
         showEventCodeError("Enter your Festival Code above to view Live Results (at least 2 letters or numbers).");
@@ -13471,8 +13618,10 @@
         return false;
       }
 
-      activePublicTab = "standings";
-      enterPublicLivePortal(normalized, { fromAdmin: false });
+      if (!preserveTab) {
+        activePublicTab = "standings";
+      }
+      enterPublicLivePortal(normalized, { fromAdmin: false, skipHistorySync });
       return true;
     }
 
@@ -14198,28 +14347,186 @@
       renderQuickTourStep({ scrollIntoView: false, animateCard: false });
     };
 
+    function restoreSessionNavigationOnBoot(saved) {
+      if (!saved || typeof saved !== "object") return null;
+      const route = String(saved.route || "").trim();
+      const code = normalizeEventCode(saved.eventCode || "");
+      const hasValidCode = isValidEventCode(code);
+      const savedSeq = Number(saved.navSeq);
+      if (Number.isFinite(savedSeq) && savedSeq > 0) {
+        currentNavSeq = Math.max(currentNavSeq, savedSeq);
+      }
+
+      if (route === "welcome" || !route) {
+        return null;
+      }
+
+      // 1. Master Setup Admin Console (no active event selected)
+      if (route === "admin" && !hasValidCode && saved.isAdminUnlocked && saved.isMasterAdmin) {
+        activeEventCode = "";
+        window.state = getEmptyEventState();
+        isAdminUnlocked = true;
+        isMasterAdmin = true;
+        isWorkspaceAuthenticated = false;
+        isSwitchingEvent = false;
+        isPublicMode = false;
+        publicOpenedFromAdmin = false;
+        activeAdminSubTab = ADMIN_SUB_TABS.includes(saved.adminSubTab) ? saved.adminSubTab : "branding";
+        applyBrandingUI();
+        applyAdminAccessUI();
+        window.switchView("admin", { skipHistorySync: true });
+        attachCampusRegistryListener();
+        refreshRegisteredEvents(false);
+        return "admin";
+      }
+
+      if (!hasValidCode) return null;
+
+      // Verify local/cached license before restoring workspace
+      const cachedLocal = loadLocalState(code);
+      if (cachedLocal?.config && !isEventLicenseValid(cachedLocal.config)) {
+        return null;
+      }
+
+      // 2. Standalone PIN-free Public Live Results Portal
+      if (route === "public" && !(saved.publicOpenedFromAdmin && saved.isAdminUnlocked)) {
+        activePublicTab = ["standings", "results", "stages"].includes(saved.publicTab) ? saved.publicTab : "standings";
+        enterPublicLivePortal(code, { fromAdmin: false, skipHistorySync: true });
+        return "public";
+      }
+
+      // 3. Authenticated Workspace Views (Admin, Live Tabulation, TV Mode, Judge Portal, or Admin Preview of Public)
+      const wantsAdminSession = Boolean(saved.isAdminUnlocked);
+      const wantsWorkspace = Boolean(saved.isWorkspaceAuthenticated || wantsAdminSession);
+      if (!wantsWorkspace) return null;
+
+      lastAuthenticatedView = ["admin", "tabulation", "judge"].includes(saved.lastAuthenticatedView)
+        ? saved.lastAuthenticatedView
+        : (wantsAdminSession ? "admin" : "judge");
+
+      if (saved.tabItemId) {
+        pendingRestoredTabItemId = String(saved.tabItemId);
+      }
+
+      const restoredAdminTab = ADMIN_SUB_TABS.includes(saved.adminSubTab) ? saved.adminSubTab : "branding";
+      const restoredStageTab = String(saved.adminJudgeStageTab || "");
+
+      if (route === "public" && saved.publicOpenedFromAdmin && wantsAdminSession) {
+        enterEventWorkspace(code, {
+          keepAdminUnlocked: true,
+          keepMasterAdmin: Boolean(saved.isMasterAdmin),
+          targetView: "admin",
+          initialAdminSubTab: restoredAdminTab,
+          initialAdminJudgeStageTab: restoredStageTab,
+          skipHistorySync: true
+        });
+        activePublicTab = ["standings", "results", "stages"].includes(saved.publicTab) ? saved.publicTab : "standings";
+        enterPublicLivePortal(code, { fromAdmin: true, skipHistorySync: true });
+        return "public";
+      }
+
+      if (route === "tv-mode" && wantsAdminSession) {
+        enterEventWorkspace(code, {
+          keepAdminUnlocked: true,
+          keepMasterAdmin: Boolean(saved.isMasterAdmin),
+          targetView: "tabulation",
+          initialAdminSubTab: restoredAdminTab,
+          initialAdminJudgeStageTab: restoredStageTab,
+          skipHistorySync: true
+        });
+        window.enterStageTvMode({ fromRestore: true, skipHistorySync: true });
+        if (saved.isAutoRotateEnabled && !isAutoRotateEnabled) {
+          window.toggleAutoRotateItems({ silent: true });
+        }
+        return "tv-mode";
+      }
+
+      if (route === "tabulation" && wantsAdminSession) {
+        enterEventWorkspace(code, {
+          keepAdminUnlocked: true,
+          keepMasterAdmin: Boolean(saved.isMasterAdmin),
+          targetView: "tabulation",
+          initialAdminSubTab: restoredAdminTab,
+          initialAdminJudgeStageTab: restoredStageTab,
+          skipHistorySync: true
+        });
+        if (saved.isAutoRotateEnabled && !isAutoRotateEnabled) {
+          window.toggleAutoRotateItems({ silent: true });
+        }
+        return "tabulation";
+      }
+
+      if (route === "admin" && wantsAdminSession) {
+        enterEventWorkspace(code, {
+          keepAdminUnlocked: true,
+          keepMasterAdmin: Boolean(saved.isMasterAdmin),
+          targetView: "admin",
+          initialAdminSubTab: restoredAdminTab,
+          initialAdminJudgeStageTab: restoredStageTab,
+          skipHistorySync: true
+        });
+        return "admin";
+      }
+
+      if (route === "judge") {
+        enterEventWorkspace(code, {
+          keepAdminUnlocked: wantsAdminSession,
+          keepMasterAdmin: Boolean(wantsAdminSession && saved.isMasterAdmin),
+          targetView: "judge",
+          initialAdminSubTab: restoredAdminTab,
+          initialAdminJudgeStageTab: restoredStageTab,
+          skipHistorySync: true
+        });
+        return "judge";
+      }
+
+      return null;
+    }
+
     async function bootApplication() {
+      isBootstrappingRoute = true;
       const urlParams = new URLSearchParams(window.location.search);
       const requestedView = String(urlParams.get("view") || "").trim().toLowerCase();
       const requestedCode = normalizeEventCode(urlParams.get("code") || "");
+      const savedNav = readSavedSessionNavState();
 
       testConnection();
       attachCampusRegistryListener();
       loadJudgeSoundPreference();
-      initAppHistory();
 
-      if (requestedView === "public" && isValidEventCode(requestedCode)) {
-        const input = document.getElementById("event-code-input");
-        if (input) input.value = requestedCode;
-        showEventEntryView(false, { skipHistorySync: true });
-        const opened = await verifyAndOpenPublicPortal(requestedCode, document.getElementById("event-entry-public-btn"));
-        if (!opened) {
+      try {
+        if (requestedView === "public" && isValidEventCode(requestedCode)) {
+          const input = document.getElementById("event-code-input");
+          if (input) input.value = requestedCode;
+          if (savedNav && savedNav.route === "public" && normalizeEventCode(savedNav.eventCode || "") === requestedCode) {
+            activePublicTab = ["standings", "results", "stages"].includes(savedNav.publicTab) ? savedNav.publicTab : "standings";
+          }
           showEventEntryView(false, { skipHistorySync: true });
+          const opened = await verifyAndOpenPublicPortal(requestedCode, document.getElementById("event-entry-public-btn"), {
+            preserveTab: true,
+            skipHistorySync: true
+          });
+          if (opened) {
+            initAppHistory("public");
+          } else {
+            showEventEntryView(false, { skipHistorySync: true });
+            initAppHistory("welcome");
+          }
+          return;
         }
-        return;
-      }
 
-      showEventEntryView(false, { skipHistorySync: true });
+        const restoredRoute = restoreSessionNavigationOnBoot(savedNav);
+        if (restoredRoute) {
+          initAppHistory(restoredRoute);
+          return;
+        }
+
+        showEventEntryView(false, { skipHistorySync: true });
+        initAppHistory("welcome");
+      } finally {
+        isBootstrappingRoute = false;
+        persistSessionNavState();
+      }
     }
 
     bootApplication();
