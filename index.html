@@ -4177,6 +4177,7 @@
     let activeAdminJudgeStageTab = "Stage 1";
     let judgeItemAdminOverride = false;
     let editingAdminItemId = null;
+    let editingAdminParticipantId = null;
     let extendingExpiryEventCode = "";
     let settingPinEventCode = "";
     let deletingEventCode = "";
@@ -9301,6 +9302,66 @@
           const grp = p.groupId ? groups.find(g => g.id === p.groupId) : null;
           const groupLabel = grp?.name || p.groupName || "";
           const groupColor = grp?.color || "#78716C";
+          if (editingAdminParticipantId === p.id) {
+            const linkedScoresCount = window.state.scores.filter(s => s.participantId === p.id).length;
+            const hasLinkedScores = linkedScoresCount > 0;
+            const itemOptionsHtml = window.state.items.map(it => {
+              const itType = resolveItemType(it);
+              const optText = `${it.name}${it.category ? ` (${it.category} · ${itType})` : ` (${itType})`}`;
+              return `<option value="${escapeHtml(it.id)}" ${it.id === p.itemId ? "selected" : ""}>${escapeHtml(optText)}</option>`;
+            }).join("");
+            const missingCurrentItemOpt = !item && p.itemId
+              ? `<option value="${escapeHtml(p.itemId)}" selected>Current Item (Unavailable)</option>`
+              : "";
+            const groupOptionsHtml = [
+              `<option value="" ${!p.groupId ? "selected" : ""}>No Group / Unassigned</option>`,
+              ...groups.map(g => `<option value="${escapeHtml(g.id)}" ${g.id === p.groupId ? "selected" : ""}>${escapeHtml(g.name)}</option>`)
+            ].join("");
+            return `
+              <form onsubmit="handleSaveEditParticipant(event, '${escapeHtml(p.id)}')" class="px-5 py-3.5 bg-amber-50/40 space-y-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-stone-600 mb-0.5">Chest No</label>
+                    <input id="edit-part-chest-${escapeHtml(p.id)}" type="text" required maxlength="20" value="${escapeHtml(p.chestNo || "")}" placeholder="e.g. 101" class="w-full px-2.5 py-1.5 text-xs sm:text-sm font-semibold uppercase tabular-nums bg-white border border-stone-300 rounded-md focus:outline-none focus:ring-2 focus:ring-amber-600" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-[11px] font-semibold text-stone-600 mb-0.5">Participant / Team Name</label>
+                    <input id="edit-part-name-${escapeHtml(p.id)}" type="text" required maxlength="120" value="${escapeHtml(p.name || "")}" placeholder="Participant or Team Name" class="w-full px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-stone-300 rounded-md focus:outline-none focus:ring-2 focus:ring-amber-600" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-stone-600 mb-0.5">Competition Item</label>
+                    <select id="edit-part-item-${escapeHtml(p.id)}" ${hasLinkedScores ? "disabled" : ""} class="w-full px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-stone-300 rounded-md focus:outline-none focus:ring-2 focus:ring-amber-600 disabled:bg-stone-100 disabled:text-stone-500 disabled:cursor-not-allowed">
+                      ${missingCurrentItemOpt}${itemOptionsHtml}
+                    </select>
+                    ${hasLinkedScores ? `<p class="text-[11px] text-amber-800 mt-0.5">Locked (${linkedScoresCount} judge ${linkedScoresCount === 1 ? "score" : "scores"} submitted)</p>` : ""}
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-stone-600 mb-0.5">Group / House</label>
+                    <select id="edit-part-group-${escapeHtml(p.id)}" class="w-full px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-stone-300 rounded-md focus:outline-none focus:ring-2 focus:ring-amber-600">
+                      ${groupOptionsHtml}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-stone-600 mb-0.5">School / Institution</label>
+                    <input id="edit-part-school-${escapeHtml(p.id)}" type="text" maxlength="160" value="${escapeHtml(p.school || "")}" placeholder="Optional school / institution" class="w-full px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-stone-300 rounded-md focus:outline-none focus:ring-2 focus:ring-amber-600" />
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  ${hasLinkedScores ? `<span class="text-[11px] text-stone-500">Chest No &amp; Group updates sync safely with existing scores.</span>` : `<span></span>`}
+                  <div class="flex items-center gap-2">
+                    <button type="button" onclick="cancelEditParticipant()" class="px-2.5 py-1 text-xs font-semibold text-stone-700 bg-white border border-stone-300 rounded-md hover:bg-stone-50 transition-colors">
+                      Cancel
+                    </button>
+                    <button type="submit" class="px-3 py-1 text-xs font-semibold text-white bg-stone-900 rounded-md hover:bg-stone-800 transition-colors">
+                      Save Changes
+                    </button>
+                  </div>
+                </div>
+              </form>
+            `;
+          }
           return `
             <div class="px-5 py-3 flex items-center justify-between gap-3">
               <div class="min-w-0">
@@ -9313,9 +9374,14 @@
                   ${groupLabel ? `<span class="inline-flex items-center gap-1 font-semibold text-stone-700 shrink-0"><span class="w-2 h-2 rounded-full inline-block" style="background-color: ${escapeHtml(groupColor)}"></span>${escapeHtml(groupLabel)}</span>` : ""}
                 </div>
               </div>
-              <button type="button" onclick="handleDeleteParticipant('${escapeHtml(p.id)}')" class="px-2.5 py-1 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 rounded-md transition-colors whitespace-nowrap shrink-0">
-                Delete
-              </button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="startEditParticipant('${escapeHtml(p.id)}')" class="px-2.5 py-1 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-md transition-colors whitespace-nowrap">
+                  Edit
+                </button>
+                <button type="button" onclick="handleDeleteParticipant('${escapeHtml(p.id)}')" class="px-2.5 py-1 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 rounded-md transition-colors whitespace-nowrap">
+                  Delete
+                </button>
+              </div>
             </div>
           `;
         }).join("");
@@ -10784,6 +10850,29 @@
         window.showToast("Please add a competition item first");
         return;
       }
+      const chestInput = document.getElementById("admin-part-chest");
+      const chestNo = sanitizeChestNo(chestInput.value);
+      if (!chestNo) {
+        window.showToast("Valid chest number is required (letters, numbers, or hyphens)");
+        if (chestInput) chestInput.focus();
+        return;
+      }
+      const name = document.getElementById("admin-part-name").value.trim().slice(0, 120);
+      if (!name) {
+        window.showToast("Participant / team name is required");
+        return;
+      }
+      const duplicatePart = window.state.participants.find(
+        other => other.itemId === itemId && sanitizeChestNo(other.chestNo) === chestNo
+      );
+      if (duplicatePart) {
+        window.showToast(`Chest #${chestNo} is already registered for this item (${duplicatePart.name})`);
+        if (chestInput) {
+          chestInput.focus();
+          chestInput.select();
+        }
+        return;
+      }
       const groupId = document.getElementById("admin-part-group").value || "";
       const groupObj = groupId ? (window.state.groups || []).find(g => g.id === groupId) : null;
       const groupName = groupObj ? groupObj.name : "";
@@ -10792,9 +10881,9 @@
       const part = {
         id,
         itemId,
-        chestNo: document.getElementById("admin-part-chest").value.trim().toUpperCase(),
-        name: document.getElementById("admin-part-name").value.trim(),
-        school: document.getElementById("admin-part-school").value.trim(),
+        chestNo,
+        name,
+        school: document.getElementById("admin-part-school").value.trim().slice(0, 160),
         groupId,
         groupName
       };
@@ -11632,6 +11721,7 @@
 
     window.resetAdminItemsFilterAndEdit = () => {
       editingAdminItemId = null;
+      editingAdminParticipantId = null;
       const itemSearchEl = document.getElementById("admin-items-search");
       const itemCatEl = document.getElementById("admin-items-category-filter");
       const partSearchEl = document.getElementById("admin-participants-search");
@@ -11832,6 +11922,9 @@
       }
       const removedScores = window.state.scores.filter(s => s.itemId === itemId);
       const removedParts = window.state.participants.filter(p => p.itemId === itemId);
+      if (editingAdminParticipantId && removedParts.some(p => p.id === editingAdminParticipantId)) {
+        editingAdminParticipantId = null;
+      }
       window.state.items = window.state.items.filter(it => it.id !== itemId);
       window.state.participants = window.state.participants.filter(p => p.itemId !== itemId);
       window.state.scores = window.state.scores.filter(s => s.itemId !== itemId);
@@ -11853,8 +11946,132 @@
       }
     };
 
+    window.startEditParticipant = (partId) => {
+      editingAdminParticipantId = partId;
+      window.renderAdminLists();
+      const input = document.getElementById(`edit-part-chest-${partId}`);
+      if (input) {
+        input.focus();
+        input.select();
+      }
+    };
+
+    window.cancelEditParticipant = () => {
+      editingAdminParticipantId = null;
+      window.renderAdminLists();
+    };
+
+    window.handleSaveEditParticipant = async (e, partId) => {
+      e.preventDefault();
+      if (!activeEventCode) return;
+      const existingPart = window.state.participants.find(p => p.id === partId);
+      if (!existingPart) return;
+
+      const chestInput = document.getElementById(`edit-part-chest-${partId}`);
+      const nameInput = document.getElementById(`edit-part-name-${partId}`);
+      const itemSelect = document.getElementById(`edit-part-item-${partId}`);
+      const groupSelect = document.getElementById(`edit-part-group-${partId}`);
+      const schoolInput = document.getElementById(`edit-part-school-${partId}`);
+
+      const chestNo = sanitizeChestNo(chestInput?.value || "");
+      if (!chestNo) {
+        window.showToast("Valid chest number is required (letters, numbers, or hyphens)");
+        if (chestInput) chestInput.focus();
+        return;
+      }
+
+      const name = (nameInput?.value || "").trim().slice(0, 120);
+      if (!name) {
+        window.showToast("Participant / team name is required");
+        if (nameInput) nameInput.focus();
+        return;
+      }
+
+      const school = (schoolInput?.value || "").trim().slice(0, 160);
+      const linkedScores = window.state.scores.filter(s => s.participantId === partId);
+      const requestedItemId = itemSelect && !itemSelect.disabled
+        ? (itemSelect.value || existingPart.itemId)
+        : existingPart.itemId;
+
+      if (linkedScores.length > 0 && requestedItemId !== existingPart.itemId) {
+        window.showToast("Cannot change competition item while judge scores exist — delete those scores first");
+        return;
+      }
+
+      const itemId = requestedItemId;
+      if (!itemId || !window.state.items.some(it => it.id === itemId)) {
+        window.showToast("Please select a valid competition item");
+        return;
+      }
+
+      const duplicatePart = window.state.participants.find(
+        other => other.id !== partId && other.itemId === itemId && sanitizeChestNo(other.chestNo) === chestNo
+      );
+      if (duplicatePart) {
+        window.showToast(`Chest #${chestNo} is already registered for this item (${duplicatePart.name})`);
+        if (chestInput) {
+          chestInput.focus();
+          chestInput.select();
+        }
+        return;
+      }
+
+      const groupId = groupSelect ? (groupSelect.value || "") : (existingPart.groupId || "");
+      const groupObj = groupId ? (window.state.groups || []).find(g => g.id === groupId) : null;
+      const groupName = groupObj ? groupObj.name : "";
+
+      const chestChanged = existingPart.chestNo !== chestNo;
+      const updatedPart = {
+        ...existingPart,
+        itemId,
+        chestNo,
+        name,
+        school,
+        groupId,
+        groupName
+      };
+
+      window.state.participants = window.state.participants.map(p => p.id === partId ? updatedPart : p);
+      if (chestChanged && linkedScores.length > 0) {
+        window.state.scores = window.state.scores.map(s => s.participantId === partId ? { ...s, chestNo } : s);
+      }
+      editingAdminParticipantId = null;
+      saveLocalState();
+      window.populateJudgeParticipants();
+      window.renderTabulation();
+      window.renderAdminLists();
+      if (typeof window.renderPublicView === "function") {
+        window.renderPublicView();
+      }
+      window.showToast(`Updated Chest #${chestNo} — ${name}`);
+
+      try {
+        const batch = writeBatch(db);
+        batch.set(eventDocument("participants", partId), {
+          id: partId,
+          itemId,
+          chestNo,
+          name,
+          school,
+          groupId,
+          groupName,
+          authorId: existingPart.authorId || getDeviceAuthorId(),
+          ...(existingPart.createdAt ? {} : { createdAt: serverTimestamp() })
+        }, { merge: true });
+        if (chestChanged && linkedScores.length > 0) {
+          linkedScores.forEach(s => {
+            batch.set(eventDocument("scores", s.id), { chestNo }, { merge: true });
+          });
+        }
+        await batch.commit();
+      } catch (err) {
+        handleFirestoreError(err, "update", `events/${activeEventCode}/participants/${partId}`);
+      }
+    };
+
     window.handleDeleteParticipant = async (partId) => {
       if (!activeEventCode) return;
+      if (editingAdminParticipantId === partId) editingAdminParticipantId = null;
       const removedScores = window.state.scores.filter(s => s.participantId === partId);
       window.state.participants = window.state.participants.filter(p => p.id !== partId);
       window.state.scores = window.state.scores.filter(s => s.participantId !== partId);
