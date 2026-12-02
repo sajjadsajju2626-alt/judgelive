@@ -813,6 +813,48 @@
     </div>
   </div>
 
+  <!-- Confirm Delete Submitted Score Modal (Submitted Scores Log) -->
+  <div id="delete-score-modal" role="dialog" aria-modal="true" aria-labelledby="delete-score-modal-title" onclick="if (event.target === this) closeDeleteScoreModal()" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-900/50 backdrop-blur-[1px] px-4">
+    <div class="bg-white border border-stone-200 rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-xl">
+      <div>
+        <div class="text-xs font-semibold text-red-700">Confirm Score Removal</div>
+        <h2 id="delete-score-modal-title" class="text-lg font-bold text-stone-900 mt-1 font-display">Delete Submitted Score?</h2>
+        <p class="text-xs sm:text-sm text-stone-600 mt-1.5 leading-relaxed">
+          Permanently remove this submitted judge score and unlock the slot for re-entry? This action cannot be undone.
+        </p>
+      </div>
+      <div class="rounded-xl bg-stone-50 border border-stone-200/80 p-3.5 space-y-2 text-xs">
+        <div class="flex items-start justify-between gap-3">
+          <span class="text-stone-500 font-medium shrink-0">Item</span>
+          <span id="delete-score-modal-item" class="font-semibold text-stone-900 text-right">—</span>
+        </div>
+        <div class="flex items-start justify-between gap-3">
+          <span class="text-stone-500 font-medium shrink-0">Participant</span>
+          <span id="delete-score-modal-participant" class="font-semibold text-stone-900 text-right tabular-nums">—</span>
+        </div>
+        <div class="flex items-start justify-between gap-3">
+          <span class="text-stone-500 font-medium shrink-0">Judge</span>
+          <span id="delete-score-modal-judge" class="font-semibold text-stone-800 text-right">—</span>
+        </div>
+        <div class="pt-2 border-t border-stone-200/80 flex items-center justify-between gap-3">
+          <span class="text-stone-500 font-medium shrink-0">Total Score</span>
+          <div class="text-right tabular-nums">
+            <span id="delete-score-modal-total" class="text-sm font-bold text-red-700">—</span>
+            <span id="delete-score-modal-breakdown" class="block text-[11px] text-stone-500 mt-0.5">—</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-1">
+        <button type="button" id="delete-score-cancel-btn" onclick="closeDeleteScoreModal()" class="w-full sm:w-auto px-4 py-2 text-xs font-semibold text-stone-700 bg-white border border-stone-300 rounded-xl hover:bg-stone-50 transition-colors whitespace-nowrap cursor-pointer">
+          Keep Score
+        </button>
+        <button type="button" id="delete-score-confirm-btn" onclick="confirmDeleteScore()" class="w-full sm:w-auto px-4 py-2 text-xs font-semibold text-white bg-red-700 hover:bg-red-800 rounded-xl shadow-sm transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+          Confirm Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Interactive Beginner-Friendly Spotlight Quick Tour (Bilingual: മലയാളം / English) -->
   <div id="quick-tour-overlay" role="dialog" aria-modal="true" aria-labelledby="quick-tour-title" class="no-print hidden fixed inset-0 z-[70]">
     <!-- Dimmed SVG Backdrop with Rounded Spotlight Cutout -->
@@ -4190,6 +4232,7 @@
     let extendingExpiryEventCode = "";
     let settingPinEventCode = "";
     let deletingEventCode = "";
+    let pendingDeleteScoreId = "";
     let isStageTvMode = false;
     let didEnterBrowserFullscreen = false;
     let isAutoRotateEnabled = false;
@@ -6158,7 +6201,8 @@
         "clear-modal",
         "extend-expiry-modal",
         "set-event-pin-modal",
-        "delete-event-modal"
+        "delete-event-modal",
+        "delete-score-modal"
       ];
       return modalIds.some(id => {
         const el = document.getElementById(id);
@@ -6175,6 +6219,7 @@
       window.closeExtendExpiryModal();
       window.closeSetEventPinModal();
       window.closeDeleteEventModal();
+      if (typeof window.closeDeleteScoreModal === "function") window.closeDeleteScoreModal();
     }
 
     function buildRouteHistoryPayload(route, seqOverride = null) {
@@ -9461,24 +9506,29 @@
           const item = window.state.items.find(it => it.id === s.itemId);
           const part = window.state.participants.find(p => p.id === s.participantId);
           const scoreItemLabel = item ? `${item.name}${item.category ? ` (${item.category})` : ""}` : s.itemId;
+          const chestDisplay = formatChestNoDisplay(s.chestNo);
           return `
             <tr class="hover:bg-stone-50">
               <td class="py-2.5 px-4 font-medium text-stone-900">${escapeHtml(scoreItemLabel)}</td>
               <td class="py-2.5 px-4">
-                <span class="font-semibold tabular-nums text-stone-900">#${escapeHtml(s.chestNo)}</span>
+                <span class="font-semibold tabular-nums text-stone-900">${escapeHtml(chestDisplay)}</span>
                 ${part?.name ? `<span class="text-xs text-stone-500 ml-1.5">${escapeHtml(part.name)}</span>` : ""}
               </td>
               <td class="py-2.5 px-4 text-xs text-stone-700"><span class="font-semibold">${escapeHtml(s.judgeSlot)}</span> · ${escapeHtml(s.judgeName)}</td>
               <td class="py-2.5 px-4 text-right text-xs tabular-nums text-stone-600">${s.rhythm} / ${s.expression} / ${s.perfection} / ${s.overall}</td>
               <td class="py-2.5 px-4 text-right font-bold tabular-nums text-stone-900">${s.total}</td>
               <td class="py-2.5 px-4 text-right">
-                <button type="button" onclick="handleDeleteScore('${escapeHtml(s.id)}')" class="px-2.5 py-1 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 rounded-md transition-colors whitespace-nowrap">
+                <button type="button" onclick="openDeleteScoreModal('${escapeHtml(s.id)}')" class="px-2.5 py-1 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 rounded-md transition-colors whitespace-nowrap cursor-pointer">
                   Delete Score
                 </button>
               </td>
             </tr>
           `;
         }).join("");
+      }
+
+      if (pendingDeleteScoreId && !window.state.scores.some(s => s.id === pendingDeleteScoreId)) {
+        if (typeof window.closeDeleteScoreModal === "function") window.closeDeleteScoreModal();
       }
 
       updateAdminSubTabCounts();
@@ -12324,13 +12374,76 @@
       }
     };
 
+    window.openDeleteScoreModal = (scoreId) => {
+      if (!activeEventCode || !scoreId) return;
+      const score = (window.state?.scores || []).find(s => s.id === scoreId);
+      if (!score) {
+        window.showToast("Score entry was already removed");
+        window.renderAdminLists();
+        return;
+      }
+      const item = (window.state?.items || []).find(it => it.id === score.itemId);
+      const part = (window.state?.participants || []).find(p => p.id === score.participantId);
+      const itemLabel = item ? `${item.name}${item.category ? ` (${item.category})` : ""}` : score.itemId;
+      const chestLabel = formatChestNoDisplay(score.chestNo);
+      const participantLabel = part?.name ? `${chestLabel} — ${part.name}` : chestLabel;
+      const judgeLabel = `${score.judgeSlot}${score.judgeName ? ` · ${score.judgeName}` : ""}`;
+      const breakdownLabel = `Criteria: ${score.rhythm} / ${score.expression} / ${score.perfection} / ${score.overall}`;
+
+      pendingDeleteScoreId = scoreId;
+      const itemEl = document.getElementById("delete-score-modal-item");
+      const partEl = document.getElementById("delete-score-modal-participant");
+      const judgeEl = document.getElementById("delete-score-modal-judge");
+      const totalEl = document.getElementById("delete-score-modal-total");
+      const breakdownEl = document.getElementById("delete-score-modal-breakdown");
+      if (itemEl) itemEl.textContent = itemLabel;
+      if (partEl) partEl.textContent = participantLabel;
+      if (judgeEl) judgeEl.textContent = judgeLabel;
+      if (totalEl) totalEl.textContent = `${score.total} / 100`;
+      if (breakdownEl) breakdownEl.textContent = breakdownLabel;
+
+      const confirmBtn = document.getElementById("delete-score-confirm-btn");
+      if (confirmBtn) {
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = "Confirm Delete";
+      }
+      const modal = document.getElementById("delete-score-modal");
+      if (modal) modal.classList.remove("hidden");
+      document.getElementById("delete-score-cancel-btn")?.focus();
+    };
+
+    window.closeDeleteScoreModal = () => {
+      pendingDeleteScoreId = "";
+      const modal = document.getElementById("delete-score-modal");
+      if (modal) modal.classList.add("hidden");
+    };
+
+    window.confirmDeleteScore = async () => {
+      const targetId = pendingDeleteScoreId;
+      if (!targetId) {
+        window.closeDeleteScoreModal();
+        return;
+      }
+      const confirmBtn = document.getElementById("delete-score-confirm-btn");
+      if (confirmBtn) {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = "Deleting...";
+      }
+      window.closeDeleteScoreModal();
+      await window.handleDeleteScore(targetId);
+    };
+
     window.handleDeleteScore = async (scoreId) => {
-      if (!activeEventCode) return;
+      if (!activeEventCode || !scoreId) return;
+      if (pendingDeleteScoreId === scoreId) window.closeDeleteScoreModal();
       window.state.scores = window.state.scores.filter(s => s.id !== scoreId);
       saveLocalState();
       window.populateJudgeParticipants();
       window.renderTabulation();
       window.renderAdminLists();
+      if (typeof window.renderPublicView === "function") {
+        window.renderPublicView();
+      }
       window.showToast("Score deleted and unlocked for re-entry");
 
       try {
