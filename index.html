@@ -622,7 +622,25 @@
       }
     }
     @media print {
-      body.stage-tv-mode { background-color: #FFFFFF !important; color: #000000 !important; height: auto !important; overflow: visible !important; }
+      @page { size: A4 portrait; margin: 12mm 14mm; }
+      html, body {
+        background-color: #FFFFFF !important;
+        color: #1C1917 !important;
+        height: auto !important;
+        overflow: visible !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      header, nav, aside, footer, button, .no-print,
+      #app-top-header, #status-strip, #demo-mode-bar, #sync-toast,
+      #public-mobile-bottom-nav, #quick-tour-overlay, #live-results-ticker,
+      #stage-tv-header, #tab-standard-header, #tab-chart-selector,
+      #tab-publish-result-wrap, #results-sheet-preview-modal {
+        display: none !important;
+      }
+      body.stage-tv-mode { background-color: #FFFFFF !important; color: #1C1917 !important; height: auto !important; overflow: visible !important; }
       body.stage-tv-mode #app-main,
       body.stage-tv-mode #view-tabulation,
       body.stage-tv-mode #tab-dashboard-grid,
@@ -637,17 +655,61 @@
         height: auto !important;
         overflow: visible !important;
       }
-      @page { size: A4 portrait; margin: 14mm; }
-      body { background-color: #FFFFFF !important; color: #000000 !important; }
-      .no-print { display: none !important; }
+      #app-main {
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
       .print-only { display: block !important; }
       .print-only-grid { display: grid !important; }
       .print-surface { border: 1px solid #D6D3D1 !important; border-radius: 0 !important; box-shadow: none !important; }
       .rank-delta-cue { display: none !important; }
       .tab-animated-row { transform: none !important; box-shadow: none !important; animation: none !important; transition: none !important; }
       table { width: 100% !important; border-collapse: collapse !important; font-size: 11px !important; }
-      th, td { border-bottom: 1px solid #D6D3D1 !important; padding: 8px 10px !important; }
-      thead tr { background-color: #F5F5F4 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      thead { display: table-header-group; }
+      tr { break-inside: avoid; page-break-inside: avoid; }
+      th, td { border-bottom: 1px solid #D6D3D1 !important; padding: 6px 8px !important; }
+      thead tr { background-color: #F5F5F4 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+
+      /* Official A4 Results Summary Sheet Mode (Default for Print / Save as PDF) */
+      body.print-summary-mode #view-event-entry,
+      body.print-summary-mode #view-judge,
+      body.print-summary-mode #view-tabulation,
+      body.print-summary-mode.stage-tv-mode #view-tabulation,
+      body.print-summary-mode #view-admin,
+      body.print-summary-mode #view-public {
+        display: none !important;
+      }
+      body.print-summary-mode #official-results-summary-sheet {
+        display: block !important;
+      }
+      body.print-item-sheet-mode #official-results-summary-sheet {
+        display: none !important;
+      }
+      .print-summary-block {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .print-summary-sheet {
+        color: #1C1917 !important;
+        font-size: 11px !important;
+        line-height: 1.4 !important;
+      }
+      .print-summary-sheet table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 10.5px !important;
+      }
+      .print-summary-sheet th,
+      .print-summary-sheet td {
+        border-bottom: 1px solid #E7E5E4 !important;
+        padding: 5.5px 8px !important;
+        vertical-align: middle !important;
+      }
+      .print-summary-sheet tbody tr:last-child td {
+        border-bottom: none !important;
+      }
     }
     .admin-tabs-scroll {
       -ms-overflow-style: none;
@@ -1368,8 +1430,13 @@
           <button type="button" id="stage-tv-mode-btn" onclick="toggleStageTvMode()" class="px-4 py-2 text-xs sm:text-sm font-semibold text-amber-950 bg-amber-100 border border-amber-300 rounded-lg hover:bg-amber-200 transition-colors whitespace-nowrap shrink-0">
             📺 Stage / TV Mode
           </button>
-          <button type="button" onclick="handlePrintResults()" class="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-stone-900 rounded-lg hover:bg-stone-800 transition-colors whitespace-nowrap shrink-0">
-            Print / Save as PDF
+          <button type="button" id="tab-print-summary-btn" onclick="handlePrintResultsSummary()" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-stone-900 rounded-lg hover:bg-stone-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            <span>Print / Save as PDF</span>
           </button>
         </div>
       </div>
@@ -1453,8 +1520,11 @@
             </div>
             <div id="tab-publish-result-wrap" class="no-print flex flex-wrap items-center gap-2.5">
               <span id="tab-publish-status-text" class="text-xs font-medium text-stone-500">Draft · Hidden from Public</span>
-              <button type="button" id="tab-publish-result-btn" onclick="handleTogglePublishSelectedItem()" class="px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed">
+              <button type="button" id="tab-publish-result-btn" onclick="handleTogglePublishSelectedItem()" class="px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
                 Publish Result to Public
+              </button>
+              <button type="button" id="tab-print-item-sheet-btn" onclick="handlePrintCurrentItemSheet()" title="Print detailed judge marksheet for the currently selected item" class="px-3 py-1.5 text-xs font-semibold text-stone-700 bg-white hover:bg-stone-50 border border-stone-300 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
+                Print Item Sheet
               </button>
             </div>
           </div>
@@ -1507,6 +1577,14 @@
         </div>
         <!-- Admin Controls Header Actions -->
         <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button type="button" id="admin-print-summary-btn" onclick="handlePrintResultsSummary()" class="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] text-xs font-semibold text-white bg-stone-900 hover:bg-stone-800 rounded-full shadow-sm hover:shadow transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:ring-offset-2">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            <span>Print / Save as PDF</span>
+          </button>
           <button type="button" id="admin-quick-tour-btn" onclick="startQuickTour()" class="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] text-xs font-semibold text-amber-950 bg-white hover:bg-amber-50/90 border border-amber-200/90 hover:border-amber-300 rounded-full shadow-sm hover:shadow transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:ring-offset-2">
             <span aria-hidden="true" class="text-sm leading-none">🎯</span>
             <span>Quick Tour</span>
@@ -1733,6 +1811,14 @@
                 <div class="flex flex-wrap items-center gap-2">
                   <button type="button" onclick="handlePreviewPublicViewFromAdmin()" class="px-3.5 py-2 min-h-[40px] text-xs font-semibold text-stone-800 bg-stone-100 hover:bg-stone-200/80 border border-stone-200/90 rounded-xl transition-colors whitespace-nowrap cursor-pointer">
                     Open Public View
+                  </button>
+                  <button type="button" onclick="handlePrintResultsSummary()" class="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-xs font-semibold text-white bg-stone-900 hover:bg-stone-800 rounded-xl shadow-sm transition-colors whitespace-nowrap cursor-pointer">
+                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                      <rect x="6" y="14" width="12" height="8"></rect>
+                    </svg>
+                    <span>Print / Save as PDF</span>
                   </button>
                   <button type="button" onclick="handleDownloadPublicQr()" class="px-3.5 py-2 min-h-[40px] text-xs font-semibold text-stone-800 bg-white hover:bg-stone-50 border border-stone-200/90 rounded-xl shadow-sm transition-colors whitespace-nowrap cursor-pointer">
                     Download QR (PNG)
@@ -2498,10 +2584,18 @@
             <p id="public-festival-subtitle" class="text-sm text-stone-600 leading-snug"></p>
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <button type="button" id="public-back-admin-btn" onclick="handleReturnFromPublicPreview()" class="hidden px-3.5 py-2 min-h-[44px] text-xs font-semibold text-white bg-stone-900 hover:bg-stone-800 rounded-lg transition-colors whitespace-nowrap">
+            <button type="button" id="public-back-admin-btn" onclick="handleReturnFromPublicPreview()" class="hidden px-3.5 py-2 min-h-[44px] text-xs font-semibold text-white bg-stone-900 hover:bg-stone-800 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
               ← Back to Admin
             </button>
-            <button type="button" onclick="handleCopyPublicLink()" class="px-3.5 py-2 min-h-[44px] text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-200 rounded-lg transition-colors whitespace-nowrap">
+            <button type="button" id="public-print-summary-btn" onclick="handlePrintResultsSummary()" class="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] text-xs font-semibold text-white bg-stone-900 hover:bg-stone-800 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <rect x="6" y="14" width="12" height="8"></rect>
+              </svg>
+              <span>Print / Save as PDF</span>
+            </button>
+            <button type="button" onclick="handleCopyPublicLink()" class="px-3.5 py-2 min-h-[44px] text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-200 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
               Share Link
             </button>
           </div>
@@ -2634,6 +2728,9 @@
         </button>
       </div>
     </nav>
+
+    <!-- DEDICATED A4 PRINT-READY OFFICIAL FESTIVAL RESULTS SUMMARY SHEET (Hidden on screen; shown cleanly on @media print) -->
+    <section id="official-results-summary-sheet" aria-label="Official Festival Results Summary Sheet" class="hidden print-summary-sheet bg-white text-stone-900"></section>
   </main>
 
   <script type="module">
@@ -4393,6 +4490,8 @@
 
       const isDemoEvent = hasEvent && activeEventCode === DEMO_EVENT_CODE;
       document.getElementById("admin-load-sample-btn").classList.toggle("hidden", !isDemoEvent);
+      const adminPrintSummaryBtn = document.getElementById("admin-print-summary-btn");
+      if (adminPrintSummaryBtn) adminPrintSummaryBtn.classList.toggle("hidden", !hasEvent);
       const dangerZoneEl = document.getElementById("admin-danger-zone");
       if (dangerZoneEl) dangerZoneEl.classList.toggle("hidden", !hasEvent);
       document.getElementById("admin-clear-data-btn").classList.toggle("hidden", !hasEvent);
@@ -9534,8 +9633,313 @@
       updateAdminSubTabCounts();
     };
 
-    window.handlePrintResults = () => {
+    let originalDocumentTitleBeforePrint = "";
+
+    function formatPrintTimestamp(dateInput = new Date()) {
+      const dt = dateInput instanceof Date ? dateInput : new Date(dateInput);
+      const safeDate = Number.isNaN(dt.getTime()) ? new Date() : dt;
+      const dateStr = safeDate.toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+      });
+      const timeStr = format12HourTime(safeDate, true);
+      return `${dateStr}, ${timeStr}`;
+    }
+
+    function buildSafePdfFilenameTitle(festivalName, eventCode) {
+      const cleanName = String(festivalName || "Festival").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
+      const codePart = eventCode ? ` (${eventCode})` : "";
+      return `${cleanName}${codePart} - Official Results Summary`;
+    }
+
+    function renderOfficialResultsSummarySheet() {
+      const container = document.getElementById("official-results-summary-sheet");
+      if (!container) return;
+
+      const cfg = window.state?.config || getDefaultConfig(activeEventCode);
+      const institutionName = String(cfg.title || activeEventCode || DEFAULT_HEADER_TITLE).trim();
+      const subtitle = typeof cfg.subtitle === "string" ? cfg.subtitle.trim() : "";
+      const eventCode = activeEventCode || "—";
+      const generatedAt = formatPrintTimestamp(new Date());
+
+      const standingsInfo = computePublicGroupStandings();
+      const standings = standingsInfo.standings || [];
+      const items = Array.isArray(window.state?.items) ? window.state.items : [];
+      const publishedItems = items
+        .filter((it) => Boolean(it.isPublished))
+        .sort((a, b) => {
+          const catCmp = String(a.category || "").localeCompare(String(b.category || ""));
+          if (catCmp !== 0) return catCmp;
+          const typeA = resolveItemType(a);
+          const typeB = resolveItemType(b);
+          if (typeA !== typeB) return typeA === "Individual" ? -1 : 1;
+          return String(a.name || "").localeCompare(String(b.name || ""));
+        });
+
+      const individualPublishedCount = publishedItems.filter((it) => resolveItemType(it) === "Individual").length;
+      const groupPublishedCount = publishedItems.filter((it) => resolveItemType(it) === "Group").length;
+
+      const leadingHouses = standings.filter((g) => g.rank === 1 && g.points > 0);
+      const leaderHeadline = leadingHouses.length > 0
+        ? `${leadingHouses.map((g) => escapeHtml(g.name)).join(" &amp; ")} (${leadingHouses[0].points} pts)`
+        : "Awaiting declared winners";
+
+      const standingsRowsHtml = standings.length === 0
+        ? `<tr><td colspan="6" class="text-center text-stone-500 py-4">No Houses / Groups registered for this festival yet.</td></tr>`
+        : standings.map((g) => {
+            const isLeader = g.rank === 1 && g.points > 0;
+            return `
+              <tr style="${isLeader ? "background-color: #FFFBEB;" : ""}">
+                <td class="tabular-nums font-bold text-stone-900" style="width: 10%;">#${g.rank}</td>
+                <td class="font-semibold text-stone-900" style="width: 44%;">
+                  <span style="display: inline-block; width: 8px; height: 8px; border-radius: 9999px; background-color: ${escapeHtml(g.color)}; margin-right: 6px; vertical-align: middle;"></span>
+                  <span>${escapeHtml(g.name)}</span>
+                  ${isLeader ? `<span style="margin-left: 6px; font-size: 9.5px; font-weight: 700; color: #92400E;">· Leading</span>` : ""}
+                </td>
+                <td class="text-right tabular-nums text-stone-800" style="width: 10%;">${g.firsts}</td>
+                <td class="text-right tabular-nums text-stone-800" style="width: 10%;">${g.seconds}</td>
+                <td class="text-right tabular-nums text-stone-800" style="width: 10%;">${g.thirds}</td>
+                <td class="text-right tabular-nums font-bold text-stone-900" style="width: 16%;">${g.points} pts</td>
+              </tr>
+            `;
+          }).join("");
+
+      const publishedEventsHtml = publishedItems.length === 0
+        ? `
+          <div class="print-summary-block" style="border: 1px solid #D6D3D1; padding: 14px 16px; text-align: center; color: #57534E;">
+            <div style="font-weight: 700; color: #1C1917; font-size: 12px;">No Published Event Results Yet</div>
+            <div style="margin-top: 3px; font-size: 10.5px;">Publish completed competition results from Live Tabulation or the Admin Panel to include official winners in this summary sheet.</div>
+          </div>
+        `
+        : publishedItems.map((item, idx) => {
+            const itemType = resolveItemType(item);
+            const rankedAll = computePublishedItemResults(item);
+            const topWinners = rankedAll.filter((r) => r.rankNum >= 1 && r.rankNum <= 3);
+            const pubTimeStr = item.publishedAt ? `Declared ${formatPrintTimestamp(item.publishedAt)}` : "Officially Declared";
+
+            const winnersRowsHtml = topWinners.length === 0
+              ? `<tr><td colspan="6" style="text-align: center; color: #78716C; padding: 8px;">Declared with no scored winners recorded yet.</td></tr>`
+              : topWinners.map((r) => {
+                  const chestLabel = isPendingLotChestNo(r.participant.chestNo)
+                    ? "Lot TBD"
+                    : `#${escapeHtml(r.participant.chestNo)}`;
+                  const placeColor = r.rankNum === 1 ? "#92400E" : r.rankNum === 2 ? "#292524" : "#57534E";
+                  return `
+                    <tr>
+                      <td class="tabular-nums font-bold" style="width: 9%; color: ${placeColor};">${escapeHtml(r.rankLabel)}</td>
+                      <td class="tabular-nums font-semibold text-stone-900" style="width: 12%;">${chestLabel}</td>
+                      <td style="width: 38%;">
+                        <div style="font-weight: 600; color: #1C1917;">${escapeHtml(r.participant.name)}</div>
+                        ${r.participant.school ? `<div style="font-size: 9.5px; color: #57534E; margin-top: 1px;">${escapeHtml(r.participant.school)}</div>` : ""}
+                      </td>
+                      <td style="width: 22%; color: #292524;">
+                        ${r.groupName
+                          ? `<span style="display: inline-block; width: 7px; height: 7px; border-radius: 9999px; background-color: ${escapeHtml(r.groupColor)}; margin-right: 5px; vertical-align: middle;"></span><span style="font-weight: 500;">${escapeHtml(r.groupName)}</span>`
+                          : `<span style="color: #78716C;">—</span>`
+                        }
+                      </td>
+                      <td class="text-right font-semibold text-stone-800" style="width: 10%;">${escapeHtml(r.grade)}</td>
+                      <td class="text-right tabular-nums font-bold text-stone-900" style="width: 9%;">${r.points > 0 ? `+${r.points}` : "0"}</td>
+                    </tr>
+                  `;
+                }).join("");
+
+            return `
+              <article class="print-summary-block" style="border: 1px solid #D6D3D1; margin-bottom: 10px;">
+                <div style="background-color: #F5F5F4; border-bottom: 1px solid #D6D3D1; padding: 7px 10px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px;">
+                  <div>
+                    <div style="font-family: 'Outfit', 'Noto Sans Malayalam', sans-serif; font-weight: 700; font-size: 12.5px; color: #1C1917;">
+                      ${idx + 1}. ${escapeHtml(item.name)}${item.malayalamName ? ` <span style="font-weight: 500; color: #57534E;">(${escapeHtml(item.malayalamName)})</span>` : ""}
+                    </div>
+                    <div style="font-size: 10px; color: #57534E; margin-top: 2px;">
+                      <strong style="color: #1C1917;">${escapeHtml(itemType)}</strong>
+                      <span aria-hidden="true"> · </span>
+                      <span>Category: ${escapeHtml(item.category || "General")}</span>
+                      ${item.stage ? `<span aria-hidden="true"> · </span><span>${escapeHtml(item.stage)}</span>` : ""}
+                    </div>
+                  </div>
+                  <div class="tabular-nums" style="font-size: 9.5px; color: #57534E; text-align: right; white-space: nowrap;">
+                    ${escapeHtml(pubTimeStr)}
+                  </div>
+                </div>
+                <table>
+                  <thead>
+                    <tr style="background-color: #FAFAF9; color: #57534E; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.03em;">
+                      <th style="text-align: left;">Place</th>
+                      <th style="text-align: left;">Chest No.</th>
+                      <th style="text-align: left;">Winner / Participant</th>
+                      <th style="text-align: left;">House / Group</th>
+                      <th style="text-align: right;">Grade</th>
+                      <th style="text-align: right;">Pts</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${winnersRowsHtml}
+                  </tbody>
+                </table>
+              </article>
+            `;
+          }).join("");
+
+      container.innerHTML = `
+        <!-- A4 Official Masthead -->
+        <div class="print-summary-block" style="border-bottom: 2px solid #1C1917; padding-bottom: 10px; margin-bottom: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;">
+            <div style="min-width: 0;">
+              <div style="font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #92400E;">
+                Official Festival Results Summary
+              </div>
+              <h1 style="font-family: 'Outfit', 'Noto Sans Malayalam', sans-serif; font-size: 20px; font-weight: 700; color: #1C1917; line-height: 1.2; margin: 3px 0 0;">
+                ${escapeHtml(institutionName)}
+              </h1>
+              ${subtitle ? `<div style="font-size: 11.5px; font-weight: 500; color: #44403C; margin-top: 2px;">${escapeHtml(subtitle)}</div>` : ""}
+            </div>
+            <div style="text-align: right; flex-shrink: 0; font-size: 10px; color: #44403C; line-height: 1.5;">
+              <div>Festival Code: <strong class="tabular-nums" style="color: #1C1917;">${escapeHtml(eventCode)}</strong></div>
+              <div>Generated: <strong class="tabular-nums" style="color: #1C1917;">${escapeHtml(generatedAt)}</strong></div>
+              <div style="color: #78716C;">JudgeLive (${escapeHtml(firebaseConfig.projectId || "judgelive-7a621")})</div>
+            </div>
+          </div>
+          <div style="margin-top: 8px; padding-top: 7px; border-top: 1px solid #E7E5E4; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 10px; color: #57534E;">
+            <div>
+              <span>Published Events: <strong class="tabular-nums" style="color: #1C1917;">${publishedItems.length} of ${items.length}</strong></span>
+              <span aria-hidden="true"> · </span>
+              <span>Houses / Groups: <strong class="tabular-nums" style="color: #1C1917;">${standings.length}</strong></span>
+              <span aria-hidden="true"> · </span>
+              <span>Leading: <strong style="color: #1C1917;">${leaderHeadline}</strong></span>
+            </div>
+            <div>Points: 1st = 5 pts · 2nd = 3 pts · 3rd = 1 pt</div>
+          </div>
+        </div>
+
+        <!-- Section 1: House / Group Championship Standings -->
+        <div class="print-summary-block" style="margin-bottom: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+            <h2 style="font-family: 'Outfit', 'Noto Sans Malayalam', sans-serif; font-size: 13.5px; font-weight: 700; color: #1C1917; margin: 0;">
+              1. House / Group Championship Standings
+            </h2>
+            <span style="font-size: 9.5px; color: #57534E;">Officially published results only</span>
+          </div>
+          <div style="border: 1px solid #D6D3D1;">
+            <table>
+              <thead>
+                <tr style="background-color: #F5F5F4; color: #44403C; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.03em;">
+                  <th style="text-align: left;">Rank</th>
+                  <th style="text-align: left;">House / Group</th>
+                  <th style="text-align: right;">1st</th>
+                  <th style="text-align: right;">2nd</th>
+                  <th style="text-align: right;">3rd</th>
+                  <th style="text-align: right;">Total Points</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${standingsRowsHtml}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Section 2: Published Event Winners -->
+        <div style="margin-bottom: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px;">
+            <h2 style="font-family: 'Outfit', 'Noto Sans Malayalam', sans-serif; font-size: 13.5px; font-weight: 700; color: #1C1917; margin: 0;">
+              2. Published Event Winners (Top Places)
+            </h2>
+            <span class="tabular-nums" style="font-size: 9.5px; color: #57534E;">
+              ${publishedItems.length} ${publishedItems.length === 1 ? "event" : "events"} (${individualPublishedCount} Individual · ${groupPublishedCount} Group)
+            </span>
+          </div>
+          ${publishedEventsHtml}
+        </div>
+
+        <!-- Official Sign-off Footer -->
+        <div class="print-summary-block" style="margin-top: 24px; padding-top: 26px;">
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; font-size: 10px; color: #44403C;">
+            <div style="border-top: 1px solid #78716C; padding-top: 5px;">Stage Manager Signature</div>
+            <div style="border-top: 1px solid #78716C; padding-top: 5px;">Chief Tabulator Signature</div>
+            <div style="border-top: 1px solid #78716C; padding-top: 5px;">Programme Convenor / Seal</div>
+          </div>
+          <div style="margin-top: 14px; padding-top: 6px; border-top: 1px solid #E7E5E4; display: flex; justify-content: space-between; font-size: 9px; color: #78716C;">
+            <span>${escapeHtml(institutionName)} · Festival Code ${escapeHtml(eventCode)}</span>
+            <span class="tabular-nums">Printed ${escapeHtml(generatedAt)}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    let printSessionActive = false;
+
+    function cleanupAfterPrint() {
+      printSessionActive = false;
+      document.body.classList.remove("print-summary-mode", "print-item-sheet-mode");
+      if (originalDocumentTitleBeforePrint) {
+        document.title = originalDocumentTitleBeforePrint;
+        originalDocumentTitleBeforePrint = "";
+      }
+    }
+
+    window.addEventListener("beforeprint", () => {
+      if (document.body.classList.contains("print-item-sheet-mode")) return;
+      if (!activeEventCode) return;
+      const judgeView = document.getElementById("view-judge");
+      const isJudgeScreenActive = judgeView && !judgeView.classList.contains("hidden") && !isPublicMode;
+      if (isJudgeScreenActive) return;
+      renderOfficialResultsSummarySheet();
+      document.body.classList.add("print-summary-mode");
+      if (!originalDocumentTitleBeforePrint) {
+        const cfg = window.state?.config || getDefaultConfig(activeEventCode);
+        originalDocumentTitleBeforePrint = document.title;
+        document.title = buildSafePdfFilenameTitle(cfg.title || activeEventCode, activeEventCode);
+      }
+      printSessionActive = true;
+    });
+
+    window.addEventListener("afterprint", cleanupAfterPrint);
+
+    if (typeof window.matchMedia === "function") {
+      const printMediaQuery = window.matchMedia("print");
+      const handlePrintMediaChange = (mql) => {
+        if (!mql.matches && printSessionActive) {
+          cleanupAfterPrint();
+        }
+      };
+      if (typeof printMediaQuery.addEventListener === "function") {
+        printMediaQuery.addEventListener("change", handlePrintMediaChange);
+      } else if (typeof printMediaQuery.addListener === "function") {
+        printMediaQuery.addListener(handlePrintMediaChange);
+      }
+    }
+
+    window.handlePrintResultsSummary = () => {
+      if (!activeEventCode) {
+        window.showToast("Open a festival workspace before printing results");
+        return;
+      }
+      renderOfficialResultsSummarySheet();
+      document.body.classList.remove("print-item-sheet-mode");
+      document.body.classList.add("print-summary-mode");
+
+      const cfg = window.state?.config || getDefaultConfig(activeEventCode);
+      if (!originalDocumentTitleBeforePrint) {
+        originalDocumentTitleBeforePrint = document.title;
+      }
+      document.title = buildSafePdfFilenameTitle(cfg.title || activeEventCode, activeEventCode);
+      printSessionActive = true;
+
       window.print();
+    };
+
+    window.handlePrintCurrentItemSheet = () => {
+      if (!activeEventCode) return;
+      document.body.classList.remove("print-summary-mode");
+      document.body.classList.add("print-item-sheet-mode");
+      printSessionActive = true;
+      window.print();
+    };
+
+    window.handlePrintResults = () => {
+      window.handlePrintResultsSummary();
     };
 
     window.handleScoreSubmit = async (e) => {
