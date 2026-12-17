@@ -917,6 +917,79 @@
     </div>
   </div>
 
+  <!-- A4 Official Results Sheet Preview & Print / Save as PDF Modal -->
+  <div id="results-sheet-preview-modal" role="dialog" aria-modal="true" aria-labelledby="results-sheet-modal-title" onclick="if (event.target === this) closeResultsSheetPreviewModal()" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-900/60 backdrop-blur-[1px] p-2 sm:p-5">
+    <div class="bg-stone-100 border border-stone-300 rounded-2xl w-full max-w-5xl h-[92vh] max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <!-- Modal Top Control Bar -->
+      <div class="bg-white border-b border-stone-200 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <h2 id="results-sheet-modal-title" class="text-base sm:text-lg font-bold text-stone-900 font-display leading-tight">
+            Official A4 Results Sheet
+          </h2>
+          <p id="results-sheet-modal-subtitle" class="text-xs text-stone-500 mt-0.5 truncate">
+            A4 Portrait · Clean print-ready festival summary (navigation &amp; controls hidden on print/PDF)
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button type="button" id="results-sheet-print-item-btn" onclick="handlePrintCurrentItemSheetFromPreview()" class="hidden px-3 py-2 min-h-[40px] text-xs font-semibold text-stone-700 bg-white hover:bg-stone-50 border border-stone-300 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer">
+            Print Current Item Sheet
+          </button>
+          <button type="button" id="results-sheet-confirm-print-btn" onclick="executePrintOfficialResultsSummary()" class="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] text-xs sm:text-sm font-semibold text-white bg-stone-900 hover:bg-stone-800 rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            <span>Print / Save as PDF</span>
+          </button>
+          <button type="button" onclick="closeResultsSheetPreviewModal()" aria-label="Close A4 Results Sheet Preview" class="px-3 py-2 min-h-[40px] text-xs font-semibold text-stone-600 hover:text-stone-900 bg-stone-100 hover:bg-stone-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer">
+            Close
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter & Scope Bar -->
+      <div class="bg-stone-50 border-b border-stone-200 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0 text-xs">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Scope Selector (Admin / Tabulation only; locked to Published Only in Public View) -->
+          <div id="results-sheet-scope-group" role="group" aria-label="Results Sheet Scope" class="inline-flex items-center p-0.5 bg-stone-200/80 rounded-lg">
+            <button type="button" id="results-sheet-scope-all" onclick="setResultsSheetScope('all-completed')" class="px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-stone-900 shadow-xs transition-colors whitespace-nowrap cursor-pointer">
+              Published &amp; Completed
+            </button>
+            <button type="button" id="results-sheet-scope-published" onclick="setResultsSheetScope('published')" class="px-3 py-1.5 text-xs font-medium rounded-md text-stone-600 hover:text-stone-900 transition-colors whitespace-nowrap cursor-pointer">
+              Published Only
+            </button>
+          </div>
+          <span id="results-sheet-public-lock-note" class="hidden text-xs font-medium text-emerald-800">
+            Official Declared Results Only (Public Read-Only Summary)
+          </span>
+
+          <select id="results-sheet-category-filter" aria-label="Filter Results Sheet by Category" onchange="handleResultsSheetFilterChange()" class="px-2.5 py-1.5 text-xs font-medium text-stone-800 bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-600">
+            <option value="all">All Categories</option>
+          </select>
+
+          <select id="results-sheet-type-filter" aria-label="Filter Results Sheet by Item Type" onchange="handleResultsSheetFilterChange()" class="px-2.5 py-1.5 text-xs font-medium text-stone-800 bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-600">
+            <option value="all">All Types (Individual &amp; Group)</option>
+            <option value="Individual">Individual Events Only</option>
+            <option value="Group">Group Events Only</option>
+          </select>
+        </div>
+
+        <div class="text-[11px] text-stone-500">
+          Tip: Choose <strong class="text-stone-700">Save as PDF</strong> · <strong class="text-stone-700">A4 Portrait</strong> in the print dialog.
+        </div>
+      </div>
+
+      <!-- Scrollable A4 Paper Preview Stage -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-7 bg-stone-200/75">
+        <div class="max-w-[210mm] mx-auto bg-white border border-stone-300 shadow-sm px-5 py-6 sm:px-10 sm:py-9 print-summary-sheet">
+          <div id="results-sheet-preview-content"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Interactive Beginner-Friendly Spotlight Quick Tour (Bilingual: മലയാളം / English) -->
   <div id="quick-tour-overlay" role="dialog" aria-modal="true" aria-labelledby="quick-tour-title" class="no-print hidden fixed inset-0 z-[70]">
     <!-- Dimmed SVG Backdrop with Rounded Spotlight Cutout -->
@@ -6301,7 +6374,8 @@
         "extend-expiry-modal",
         "set-event-pin-modal",
         "delete-event-modal",
-        "delete-score-modal"
+        "delete-score-modal",
+        "results-sheet-preview-modal"
       ];
       return modalIds.some(id => {
         const el = document.getElementById(id);
@@ -6319,6 +6393,7 @@
       window.closeSetEventPinModal();
       window.closeDeleteEventModal();
       if (typeof window.closeDeleteScoreModal === "function") window.closeDeleteScoreModal();
+      if (typeof window.closeResultsSheetPreviewModal === "function") window.closeResultsSheetPreviewModal();
     }
 
     function buildRouteHistoryPayload(route, seqOverride = null) {
@@ -9634,6 +9709,11 @@
     };
 
     let originalDocumentTitleBeforePrint = "";
+    const resultsSheetOptions = {
+      scope: "all-completed", // "all-completed" (Admin/Tabulation default) | "published" (Public View enforced)
+      category: "all",
+      itemType: "all"
+    };
 
     function formatPrintTimestamp(dateInput = new Date()) {
       const dt = dateInput instanceof Date ? dateInput : new Date(dateInput);
@@ -9653,70 +9733,132 @@
       return `${cleanName}${codePart} - Official Results Summary`;
     }
 
-    function renderOfficialResultsSummarySheet() {
-      const container = document.getElementById("official-results-summary-sheet");
-      if (!container) return;
+    function getEffectiveResultsSheetScope() {
+      // Strict privacy enforcement: Public View can ONLY ever print officially published results
+      if (isPublicMode || !isAdminUnlocked) return "published";
+      return resultsSheetOptions.scope === "published" ? "published" : "all-completed";
+    }
 
+    function buildOfficialResultsSummaryHtml() {
       const cfg = window.state?.config || getDefaultConfig(activeEventCode);
       const institutionName = String(cfg.title || activeEventCode || DEFAULT_HEADER_TITLE).trim();
       const subtitle = typeof cfg.subtitle === "string" ? cfg.subtitle.trim() : "";
       const eventCode = activeEventCode || "—";
       const generatedAt = formatPrintTimestamp(new Date());
+      const effectiveScope = getEffectiveResultsSheetScope();
+      const isPublishedOnly = effectiveScope === "published";
 
-      const standingsInfo = computePublicGroupStandings();
-      const standings = standingsInfo.standings || [];
       const items = Array.isArray(window.state?.items) ? window.state.items : [];
-      const publishedItems = items
-        .filter((it) => Boolean(it.isPublished))
+      const participants = Array.isArray(window.state?.participants) ? window.state.participants : [];
+
+      const standings = isPublishedOnly
+        ? (computePublicGroupStandings().standings || [])
+        : (typeof window.computeGroupStandings === "function" ? window.computeGroupStandings() : []);
+
+      // Prepare event winner entries for Published (and Completed/Scored when in Admin/Tabulation scope)
+      const enrichedItems = items
+        .map((item) => {
+          const itemParts = participants.filter((p) => p.itemId === item.id);
+          const rankedAll = computePublishedItemResults(item);
+          const isPublished = Boolean(item.isPublished);
+          const hasScores = rankedAll.length > 0;
+          const isCompleted = itemParts.length > 0 && rankedAll.length >= itemParts.length;
+          return {
+            item,
+            itemType: resolveItemType(item),
+            totalParts: itemParts.length,
+            rankedAll,
+            isPublished,
+            hasScores,
+            isCompleted
+          };
+        })
+        .filter((entry) => (isPublishedOnly ? entry.isPublished : (entry.isPublished || entry.hasScores)))
         .sort((a, b) => {
-          const catCmp = String(a.category || "").localeCompare(String(b.category || ""));
+          const catCmp = String(a.item.category || "").localeCompare(String(b.item.category || ""));
           if (catCmp !== 0) return catCmp;
-          const typeA = resolveItemType(a);
-          const typeB = resolveItemType(b);
-          if (typeA !== typeB) return typeA === "Individual" ? -1 : 1;
-          return String(a.name || "").localeCompare(String(b.name || ""));
+          if (a.itemType !== b.itemType) return a.itemType === "Individual" ? -1 : 1;
+          return String(a.item.name || "").localeCompare(String(b.item.name || ""));
         });
 
-      const individualPublishedCount = publishedItems.filter((it) => resolveItemType(it) === "Individual").length;
-      const groupPublishedCount = publishedItems.filter((it) => resolveItemType(it) === "Group").length;
+      const publishedTotalInScope = enrichedItems.filter((e) => e.isPublished).length;
+      const completedUnpublishedCount = enrichedItems.filter((e) => !e.isPublished && e.hasScores).length;
+
+      const selectedCategory = resultsSheetOptions.category || "all";
+      const selectedType = resultsSheetOptions.itemType || "all";
+      const filteredEvents = enrichedItems.filter((entry) => {
+        if (selectedCategory !== "all" && String(entry.item.category || "General") !== selectedCategory) return false;
+        if (selectedType !== "all" && entry.itemType !== selectedType) return false;
+        return true;
+      });
+
+      const individualCount = filteredEvents.filter((e) => e.itemType === "Individual").length;
+      const groupCount = filteredEvents.filter((e) => e.itemType === "Group").length;
+      const isFiltered = selectedCategory !== "all" || selectedType !== "all";
 
       const leadingHouses = standings.filter((g) => g.rank === 1 && g.points > 0);
       const leaderHeadline = leadingHouses.length > 0
         ? `${leadingHouses.map((g) => escapeHtml(g.name)).join(" &amp; ")} (${leadingHouses[0].points} pts)`
-        : "Awaiting declared winners";
+        : "Awaiting scored winners";
+
+      const showRawMarksCol = !isPublishedOnly && !isPublicMode;
+      const standingsColSpan = showRawMarksCol ? 7 : 6;
 
       const standingsRowsHtml = standings.length === 0
-        ? `<tr><td colspan="6" class="text-center text-stone-500 py-4">No Houses / Groups registered for this festival yet.</td></tr>`
+        ? `<tr><td colspan="${standingsColSpan}" class="text-center text-stone-500 py-4">No Houses / Groups registered for this festival yet.</td></tr>`
         : standings.map((g) => {
             const isLeader = g.rank === 1 && g.points > 0;
             return `
               <tr style="${isLeader ? "background-color: #FFFBEB;" : ""}">
-                <td class="tabular-nums font-bold text-stone-900" style="width: 10%;">#${g.rank}</td>
-                <td class="font-semibold text-stone-900" style="width: 44%;">
+                <td class="tabular-nums font-bold text-stone-900" style="width: 9%;">#${g.rank}</td>
+                <td class="font-semibold text-stone-900" style="width: ${showRawMarksCol ? "37%" : "45%"};">
                   <span style="display: inline-block; width: 8px; height: 8px; border-radius: 9999px; background-color: ${escapeHtml(g.color)}; margin-right: 6px; vertical-align: middle;"></span>
                   <span>${escapeHtml(g.name)}</span>
                   ${isLeader ? `<span style="margin-left: 6px; font-size: 9.5px; font-weight: 700; color: #92400E;">· Leading</span>` : ""}
                 </td>
-                <td class="text-right tabular-nums text-stone-800" style="width: 10%;">${g.firsts}</td>
-                <td class="text-right tabular-nums text-stone-800" style="width: 10%;">${g.seconds}</td>
-                <td class="text-right tabular-nums text-stone-800" style="width: 10%;">${g.thirds}</td>
-                <td class="text-right tabular-nums font-bold text-stone-900" style="width: 16%;">${g.points} pts</td>
+                <td class="text-right tabular-nums text-stone-800" style="width: 9%;">${g.firsts}</td>
+                <td class="text-right tabular-nums text-stone-800" style="width: 9%;">${g.seconds}</td>
+                <td class="text-right tabular-nums text-stone-800" style="width: 9%;">${g.thirds}</td>
+                ${showRawMarksCol ? `<td class="text-right tabular-nums text-stone-600" style="width: 12%;">${Number(g.rawMarks || 0).toFixed(1)}</td>` : ""}
+                <td class="text-right tabular-nums font-bold text-stone-900" style="width: 15%;">${g.points} pts</td>
               </tr>
             `;
           }).join("");
 
-      const publishedEventsHtml = publishedItems.length === 0
+      const eventsSectionTitle = isPublishedOnly
+        ? "2. Published Event Winners (Top Places)"
+        : "2. Published &amp; Completed Event Winners (Top Places)";
+
+      const standingsScopeSubtitle = isPublishedOnly
+        ? "Officially published results only"
+        : (completedUnpublishedCount > 0
+            ? `Based on ${publishedTotalInScope} published + ${completedUnpublishedCount} completed/scored ${completedUnpublishedCount === 1 ? "event" : "events"}`
+            : "Based on all published &amp; completed events");
+
+      const eventsHtml = filteredEvents.length === 0
         ? `
           <div class="print-summary-block" style="border: 1px solid #D6D3D1; padding: 14px 16px; text-align: center; color: #57534E;">
-            <div style="font-weight: 700; color: #1C1917; font-size: 12px;">No Published Event Results Yet</div>
-            <div style="margin-top: 3px; font-size: 10.5px;">Publish completed competition results from Live Tabulation or the Admin Panel to include official winners in this summary sheet.</div>
+            <div style="font-weight: 700; color: #1C1917; font-size: 12px;">
+              ${isFiltered ? "No Matching Event Results" : (isPublishedOnly ? "No Published Event Results Yet" : "No Completed or Published Event Results Yet")}
+            </div>
+            <div style="margin-top: 3px; font-size: 10.5px;">
+              ${isFiltered
+                ? "Adjust the Category or Item Type filter above to view winners from other festival events."
+                : (isPublishedOnly
+                    ? "Publish completed competition results from Live Tabulation or switch scope to Published &amp; Completed."
+                    : "Score participants in the Judge Portal or publish results from Live Tabulation to populate official winners.")}
+            </div>
           </div>
         `
-        : publishedItems.map((item, idx) => {
-            const itemType = resolveItemType(item);
-            const rankedAll = computePublishedItemResults(item);
+        : filteredEvents.map((entry, idx) => {
+            const { item, itemType, rankedAll, isPublished, isCompleted, totalParts } = entry;
             const topWinners = rankedAll.filter((r) => r.rankNum >= 1 && r.rankNum <= 3);
-            const pubTimeStr = item.publishedAt ? `Declared ${formatPrintTimestamp(item.publishedAt)}` : "Officially Declared";
+            const statusText = isPublished
+              ? (item.publishedAt ? `Published · ${formatPrintTimestamp(item.publishedAt)}` : "Officially Published")
+              : (isCompleted
+                  ? `Completed · ${rankedAll.length}/${totalParts} scored`
+                  : `Scored · ${rankedAll.length}/${totalParts || rankedAll.length} entries`);
+            const statusColor = isPublished ? "#065F46" : "#92400E";
 
             const winnersRowsHtml = topWinners.length === 0
               ? `<tr><td colspan="6" style="text-align: center; color: #78716C; padding: 8px;">Declared with no scored winners recorded yet.</td></tr>`
@@ -9759,8 +9901,8 @@
                       ${item.stage ? `<span aria-hidden="true"> · </span><span>${escapeHtml(item.stage)}</span>` : ""}
                     </div>
                   </div>
-                  <div class="tabular-nums" style="font-size: 9.5px; color: #57534E; text-align: right; white-space: nowrap;">
-                    ${escapeHtml(pubTimeStr)}
+                  <div class="tabular-nums" style="font-size: 9.5px; font-weight: 600; color: ${statusColor}; text-align: right; white-space: nowrap;">
+                    ${escapeHtml(statusText)}
                   </div>
                 </div>
                 <table>
@@ -9782,7 +9924,11 @@
             `;
           }).join("");
 
-      container.innerHTML = `
+      const activeFilterSummary = isFiltered
+        ? ` · Filtered: ${[selectedCategory !== "all" ? selectedCategory : "", selectedType !== "all" ? selectedType : ""].filter(Boolean).join(" / ")}`
+        : "";
+
+      return `
         <!-- A4 Official Masthead -->
         <div class="print-summary-block" style="border-bottom: 2px solid #1C1917; padding-bottom: 10px; margin-bottom: 14px;">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;">
@@ -9803,7 +9949,7 @@
           </div>
           <div style="margin-top: 8px; padding-top: 7px; border-top: 1px solid #E7E5E4; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 10px; color: #57534E;">
             <div>
-              <span>Published Events: <strong class="tabular-nums" style="color: #1C1917;">${publishedItems.length} of ${items.length}</strong></span>
+              <span>${isPublishedOnly ? "Published Events" : "Included Events"}: <strong class="tabular-nums" style="color: #1C1917;">${enrichedItems.length} of ${items.length}</strong>${!isPublishedOnly && completedUnpublishedCount > 0 ? ` (${publishedTotalInScope} published, ${completedUnpublishedCount} completed)` : ""}</span>
               <span aria-hidden="true"> · </span>
               <span>Houses / Groups: <strong class="tabular-nums" style="color: #1C1917;">${standings.length}</strong></span>
               <span aria-hidden="true"> · </span>
@@ -9815,11 +9961,11 @@
 
         <!-- Section 1: House / Group Championship Standings -->
         <div class="print-summary-block" style="margin-bottom: 16px;">
-          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; gap: 8px;">
             <h2 style="font-family: 'Outfit', 'Noto Sans Malayalam', sans-serif; font-size: 13.5px; font-weight: 700; color: #1C1917; margin: 0;">
               1. House / Group Championship Standings
             </h2>
-            <span style="font-size: 9.5px; color: #57534E;">Officially published results only</span>
+            <span style="font-size: 9.5px; color: #57534E;">${standingsScopeSubtitle}</span>
           </div>
           <div style="border: 1px solid #D6D3D1;">
             <table>
@@ -9830,6 +9976,7 @@
                   <th style="text-align: right;">1st</th>
                   <th style="text-align: right;">2nd</th>
                   <th style="text-align: right;">3rd</th>
+                  ${showRawMarksCol ? `<th style="text-align: right;">Raw Marks</th>` : ""}
                   <th style="text-align: right;">Total Points</th>
                 </tr>
               </thead>
@@ -9840,17 +9987,17 @@
           </div>
         </div>
 
-        <!-- Section 2: Published Event Winners -->
+        <!-- Section 2: Published / Completed Event Winners -->
         <div style="margin-bottom: 16px;">
-          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; gap: 8px;">
             <h2 style="font-family: 'Outfit', 'Noto Sans Malayalam', sans-serif; font-size: 13.5px; font-weight: 700; color: #1C1917; margin: 0;">
-              2. Published Event Winners (Top Places)
+              ${eventsSectionTitle}
             </h2>
             <span class="tabular-nums" style="font-size: 9.5px; color: #57534E;">
-              ${publishedItems.length} ${publishedItems.length === 1 ? "event" : "events"} (${individualPublishedCount} Individual · ${groupPublishedCount} Group)
+              ${filteredEvents.length} ${filteredEvents.length === 1 ? "event" : "events"} (${individualCount} Individual · ${groupCount} Group)${escapeHtml(activeFilterSummary)}
             </span>
           </div>
-          ${publishedEventsHtml}
+          ${eventsHtml}
         </div>
 
         <!-- Official Sign-off Footer -->
@@ -9867,6 +10014,112 @@
         </div>
       `;
     }
+
+    function syncResultsSheetPreviewControls() {
+      const effectiveScope = getEffectiveResultsSheetScope();
+      const canToggleScope = !isPublicMode && isAdminUnlocked;
+      const scopeGroup = document.getElementById("results-sheet-scope-group");
+      const publicLockNote = document.getElementById("results-sheet-public-lock-note");
+      const btnAll = document.getElementById("results-sheet-scope-all");
+      const btnPub = document.getElementById("results-sheet-scope-published");
+      const printItemBtn = document.getElementById("results-sheet-print-item-btn");
+      const catSelect = document.getElementById("results-sheet-category-filter");
+      const typeSelect = document.getElementById("results-sheet-type-filter");
+
+      if (scopeGroup) scopeGroup.classList.toggle("hidden", !canToggleScope);
+      if (publicLockNote) publicLockNote.classList.toggle("hidden", canToggleScope);
+
+      if (btnAll && btnPub) {
+        const allActive = effectiveScope === "all-completed";
+        btnAll.className = allActive
+          ? "px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-stone-900 shadow-xs transition-colors whitespace-nowrap cursor-pointer"
+          : "px-3 py-1.5 text-xs font-medium rounded-md text-stone-600 hover:text-stone-900 transition-colors whitespace-nowrap cursor-pointer";
+        btnPub.className = !allActive
+          ? "px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-stone-900 shadow-xs transition-colors whitespace-nowrap cursor-pointer"
+          : "px-3 py-1.5 text-xs font-medium rounded-md text-stone-600 hover:text-stone-900 transition-colors whitespace-nowrap cursor-pointer";
+      }
+
+      if (printItemBtn) {
+        const tabView = document.getElementById("view-tabulation");
+        const tabItemSelect = document.getElementById("tab-item-select");
+        const showItemSheetBtn = canToggleScope && tabView && !tabView.classList.contains("hidden") && Boolean(tabItemSelect?.value);
+        printItemBtn.classList.toggle("hidden", !showItemSheetBtn);
+      }
+
+      if (catSelect) {
+        const items = Array.isArray(window.state?.items) ? window.state.items : [];
+        const cats = Array.from(new Set(items.map((it) => String(it.category || "General").trim()).filter(Boolean))).sort();
+        const curCat = resultsSheetOptions.category || "all";
+        catSelect.innerHTML = [
+          `<option value="all">All Categories</option>`,
+          ...cats.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`)
+        ].join("");
+        catSelect.value = cats.includes(curCat) ? curCat : "all";
+        resultsSheetOptions.category = catSelect.value;
+      }
+
+      if (typeSelect) {
+        typeSelect.value = ["all", "Individual", "Group"].includes(resultsSheetOptions.itemType)
+          ? resultsSheetOptions.itemType
+          : "all";
+      }
+    }
+
+    function renderOfficialResultsSummarySheet() {
+      const html = buildOfficialResultsSummaryHtml();
+      const printContainer = document.getElementById("official-results-summary-sheet");
+      if (printContainer) {
+        printContainer.innerHTML = html;
+      }
+      const previewContainer = document.getElementById("results-sheet-preview-content");
+      if (previewContainer) {
+        previewContainer.innerHTML = html;
+      }
+    }
+
+    window.setResultsSheetScope = (scope) => {
+      if (isPublicMode || !isAdminUnlocked) {
+        resultsSheetOptions.scope = "published";
+      } else {
+        resultsSheetOptions.scope = scope === "published" ? "published" : "all-completed";
+      }
+      syncResultsSheetPreviewControls();
+      renderOfficialResultsSummarySheet();
+    };
+
+    window.handleResultsSheetFilterChange = () => {
+      const catEl = document.getElementById("results-sheet-category-filter");
+      const typeEl = document.getElementById("results-sheet-type-filter");
+      resultsSheetOptions.category = catEl?.value || "all";
+      resultsSheetOptions.itemType = typeEl?.value || "all";
+      renderOfficialResultsSummarySheet();
+    };
+
+    window.openResultsSheetPreviewModal = () => {
+      if (!activeEventCode) {
+        window.showToast("Open a festival workspace before printing results");
+        return;
+      }
+      resultsSheetOptions.scope = (isPublicMode || !isAdminUnlocked) ? "published" : "all-completed";
+      resultsSheetOptions.category = "all";
+      resultsSheetOptions.itemType = "all";
+      syncResultsSheetPreviewControls();
+      renderOfficialResultsSummarySheet();
+
+      const modal = document.getElementById("results-sheet-preview-modal");
+      if (modal) {
+        modal.classList.remove("hidden");
+        document.getElementById("results-sheet-confirm-print-btn")?.focus();
+      }
+    };
+
+    window.closeResultsSheetPreviewModal = () => {
+      const modal = document.getElementById("results-sheet-preview-modal");
+      if (modal) modal.classList.add("hidden");
+      if (!printSessionActive) {
+        cleanupAfterPrint();
+      }
+    };
 
     let printSessionActive = false;
 
@@ -9911,7 +10164,7 @@
       }
     }
 
-    window.handlePrintResultsSummary = () => {
+    window.executePrintOfficialResultsSummary = () => {
       if (!activeEventCode) {
         window.showToast("Open a festival workspace before printing results");
         return;
@@ -9930,6 +10183,15 @@
       window.print();
     };
 
+    window.handlePrintResultsSummary = () => {
+      window.openResultsSheetPreviewModal();
+    };
+
+    window.handlePrintCurrentItemSheetFromPreview = () => {
+      window.closeResultsSheetPreviewModal();
+      window.handlePrintCurrentItemSheet();
+    };
+
     window.handlePrintCurrentItemSheet = () => {
       if (!activeEventCode) return;
       document.body.classList.remove("print-summary-mode");
@@ -9939,7 +10201,7 @@
     };
 
     window.handlePrintResults = () => {
-      window.handlePrintResultsSummary();
+      window.openResultsSheetPreviewModal();
     };
 
     window.handleScoreSubmit = async (e) => {
