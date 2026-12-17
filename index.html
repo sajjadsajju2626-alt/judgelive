@@ -2,7 +2,17 @@
 <html lang="ml">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#B45309" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="JudgeLive" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./pwa-192x192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./pwa-512x512.png" />
   <title>Kalolsavam Live — കലോത്സവം ഡിജിറ്റൽ ജഡ്ജിങ് ആപ്പ്</title>
   <meta name="description" content="Real-time Arts Festival Judging and Tabulation Web Application (കലോത്സവം ഡിജിറ്റൽ ജഡ്ജിങ് ആപ്പ്) with Firestore live sync, offline persistence, blind judge scoring portal, and PIN-protected live leaderboard." />
   <meta property="og:title" content="Kalolsavam Live — കലോത്സവം ഡിജിറ്റൽ ജഡ്ജിങ് ആപ്പ്" />
@@ -637,7 +647,8 @@
       #app-top-header, #status-strip, #demo-mode-bar, #sync-toast,
       #public-mobile-bottom-nav, #quick-tour-overlay, #live-results-ticker,
       #stage-tv-header, #tab-standard-header, #tab-chart-selector,
-      #tab-publish-result-wrap, #results-sheet-preview-modal {
+      #tab-publish-result-wrap, #results-sheet-preview-modal,
+      #ios-pwa-install-modal, #pwa-install-header-btn, #pwa-install-entry-wrap {
         display: none !important;
       }
       body.stage-tv-mode { background-color: #FFFFFF !important; color: #1C1917 !important; height: auto !important; overflow: visible !important; }
@@ -1084,6 +1095,57 @@
     </div>
   </div>
 
+  <!-- iOS Safari Add-to-Home-Screen Guided Modal -->
+  <div id="ios-pwa-install-modal" role="dialog" aria-modal="true" aria-labelledby="ios-pwa-install-title" onclick="if (event.target === this) closeIosPwaInstallModal()" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-900/55 px-4">
+    <div class="bg-white border border-stone-200 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-xl">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <img src="./apple-touch-icon.png" alt="JudgeLive app icon" class="w-11 h-11 rounded-xl border border-stone-200 shrink-0" />
+          <div class="min-w-0">
+            <div class="text-xs font-semibold text-amber-800">Install JudgeLive App</div>
+            <h2 id="ios-pwa-install-title" class="text-lg font-bold text-stone-900 font-display leading-snug">Add to iPhone / iPad Home Screen</h2>
+          </div>
+        </div>
+        <button type="button" onclick="closeIosPwaInstallModal()" aria-label="Close install instructions" class="p-1.5 text-stone-400 hover:text-stone-700 rounded-lg transition-colors cursor-pointer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <ol class="space-y-3 text-sm text-stone-700">
+        <li class="flex items-start gap-3 p-3 rounded-xl bg-stone-50 border border-stone-200">
+          <span class="w-6 h-6 rounded-full bg-amber-700 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">1</span>
+          <div class="space-y-1">
+            <div class="font-semibold text-stone-900">Tap the Share button in Safari</div>
+            <p class="text-xs text-stone-600 leading-relaxed">
+              Look for the <span class="inline-flex items-center gap-1 font-semibold text-stone-900">Share icon
+              <svg class="w-4 h-4 text-amber-800 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
+                <polyline points="16 6 12 2 8 6"></polyline>
+                <line x1="12" y1="2" x2="12" y2="15"></line>
+              </svg></span> in Safari’s bottom or top toolbar.
+            </p>
+          </div>
+        </li>
+        <li class="flex items-start gap-3 p-3 rounded-xl bg-stone-50 border border-stone-200">
+          <span class="w-6 h-6 rounded-full bg-amber-700 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">2</span>
+          <div class="space-y-1">
+            <div class="font-semibold text-stone-900">Tap “Add to Home Screen”</div>
+            <p class="text-xs text-stone-600 leading-relaxed">
+              Scroll down the share sheet, choose <strong class="text-stone-900">Add to Home Screen</strong>, then tap <strong class="text-stone-900">Add</strong> in the top corner.
+            </p>
+          </div>
+        </li>
+      </ol>
+
+      <button type="button" onclick="closeIosPwaInstallModal()" class="w-full px-4 py-2.5 min-h-[44px] text-sm font-semibold text-white bg-stone-900 hover:bg-stone-800 rounded-lg transition-colors cursor-pointer">
+        Got It
+      </button>
+    </div>
+  </div>
+
   <!-- Top Bar (Judge-only by default; Admin & Tabulation unlocked via secret triple-tap + PIN) -->
   <header id="app-top-header" class="no-print flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 sm:px-6 py-3 sm:py-3.5 bg-white border-b border-stone-200 sticky top-0 z-30">
     <button type="button" id="brand-unlock-trigger" onclick="handleBrandTap()" class="flex flex-col items-start text-left min-w-0 max-w-full sm:max-w-md font-display select-none cursor-pointer py-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 rounded">
@@ -1097,6 +1159,14 @@
     </nav>
     <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 min-w-0 max-w-full">
       <span id="header-mode-label" class="hidden text-xs font-medium text-stone-500 whitespace-nowrap shrink-0">Judge Scoring Mode</span>
+      <button type="button" id="pwa-install-header-btn" onclick="handlePwaInstallClick()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer">
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span id="pwa-install-header-label">Install App</span>
+      </button>
       <button type="button" id="change-event-btn" onclick="openEventSwitcher()" class="hidden px-3 py-1.5 text-xs font-semibold text-stone-700 bg-white hover:bg-stone-50 border border-stone-300 rounded-lg transition-colors whitespace-nowrap shrink-0">
         Change Festival Code
       </button>
@@ -1230,7 +1300,7 @@
         <span id="persistence-status">IndexedDB Offline Persistence Active</span>
       </div>
       <div class="flex items-center gap-2 font-medium text-stone-800">
-        <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 shrink-0" aria-hidden="true"></span>
+        <span id="sync-status-dot" class="inline-block w-2 h-2 rounded-full bg-emerald-500 shrink-0" aria-hidden="true"></span>
         <span id="sync-status">Cloud Synced</span>
       </div>
     </div>
@@ -1294,6 +1364,20 @@
           Spectators &amp; students: tap <span class="font-semibold text-emerald-900">Live Results / Public View</span> (no PIN needed). Judges &amp; Admins: tap <span class="font-semibold text-amber-900">Enter Festival Workspace</span> (PIN required).
         </p>
       </form>
+      <div id="pwa-install-entry-wrap" class="hidden pt-4 border-t border-stone-200 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold text-stone-900">Install JudgeLive on this device</div>
+          <div class="text-[11px] text-stone-500 truncate">Fast full-screen launch &amp; offline support from your Home Screen.</div>
+        </div>
+        <button type="button" id="pwa-install-entry-btn" onclick="handlePwaInstallClick()" class="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-xs font-semibold text-amber-950 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span id="pwa-install-entry-label">Add to Home Screen</span>
+        </button>
+      </div>
     </section>
 
     <!-- VIEW 1: JUDGE PORTAL (Default View — Blind Judging) -->
@@ -6375,7 +6459,8 @@
         "set-event-pin-modal",
         "delete-event-modal",
         "delete-score-modal",
-        "results-sheet-preview-modal"
+        "results-sheet-preview-modal",
+        "ios-pwa-install-modal"
       ];
       return modalIds.some(id => {
         const el = document.getElementById(id);
@@ -6394,6 +6479,7 @@
       window.closeDeleteEventModal();
       if (typeof window.closeDeleteScoreModal === "function") window.closeDeleteScoreModal();
       if (typeof window.closeResultsSheetPreviewModal === "function") window.closeResultsSheetPreviewModal();
+      if (typeof window.closeIosPwaInstallModal === "function") window.closeIosPwaInstallModal();
     }
 
     function buildRouteHistoryPayload(route, seqOverride = null) {
@@ -15712,8 +15798,154 @@
       return null;
     }
 
+    // PWA Install Prompt, Standalone Detection, Online/Offline Sync Status & Subpath-Safe Service Worker
+    let deferredPwaPrompt = null;
+    let isPwaInstalled = false;
+
+    function isRunningInStandalonePwa() {
+      try {
+        return (
+          window.matchMedia("(display-mode: standalone)").matches ||
+          window.navigator.standalone === true
+        );
+      } catch {
+        return false;
+      }
+    }
+
+    function isIosSafariBrowser() {
+      try {
+        const ua = (window.navigator.userAgent || "").toLowerCase();
+        const isIos = /iphone|ipad|ipod/.test(ua) || (ua.includes("macintosh") && (window.navigator.maxTouchPoints || 0) > 1);
+        const isChromeOrFirefoxIos = /crios|fxios|edgios|opios/.test(ua);
+        return isIos && !isChromeOrFirefoxIos;
+      } catch {
+        return false;
+      }
+    }
+
+    function updatePwaInstallControls() {
+      isPwaInstalled = isRunningInStandalonePwa();
+      const headerBtn = document.getElementById("pwa-install-header-btn");
+      const headerLabel = document.getElementById("pwa-install-header-label");
+      const entryWrap = document.getElementById("pwa-install-entry-wrap");
+      const entryLabel = document.getElementById("pwa-install-entry-label");
+
+      const showIosGuideOption = !isPwaInstalled && isIosSafariBrowser();
+      const showNativeInstall = !isPwaInstalled && Boolean(deferredPwaPrompt);
+      const shouldShow = showNativeInstall || showIosGuideOption;
+
+      if (headerBtn) {
+        headerBtn.classList.toggle("hidden", !shouldShow);
+      }
+      if (entryWrap) {
+        entryWrap.classList.toggle("hidden", !shouldShow);
+      }
+      const labelText = showNativeInstall ? "Install App" : "Add to Home Screen";
+      if (headerLabel) headerLabel.textContent = showNativeInstall ? "Install App" : "Add to Home";
+      if (entryLabel) entryLabel.textContent = labelText;
+    }
+
+    window.closeIosPwaInstallModal = () => {
+      const modal = document.getElementById("ios-pwa-install-modal");
+      if (modal) modal.classList.add("hidden");
+    };
+
+    window.handlePwaInstallClick = async () => {
+      if (isRunningInStandalonePwa()) {
+        updatePwaInstallControls();
+        return;
+      }
+      if (deferredPwaPrompt) {
+        try {
+          await deferredPwaPrompt.prompt();
+          const choice = await deferredPwaPrompt.userChoice;
+          if (choice && choice.outcome === "accepted") {
+            deferredPwaPrompt = null;
+            isPwaInstalled = true;
+          }
+        } catch (err) {
+          console.warn("PWA install prompt error:", err?.message || err);
+        } finally {
+          updatePwaInstallControls();
+        }
+        return;
+      }
+      if (isIosSafariBrowser()) {
+        const modal = document.getElementById("ios-pwa-install-modal");
+        if (modal) modal.classList.remove("hidden");
+      }
+    };
+
+    function updateNetworkSyncStatusUI() {
+      const statusTextEl = document.getElementById("sync-status");
+      const statusDotEl = document.getElementById("sync-status-dot");
+      const isOnline = typeof navigator === "undefined" ? true : navigator.onLine !== false;
+      if (statusTextEl) {
+        statusTextEl.textContent = isOnline ? "Cloud Synced" : "Offline — Auto-Queuing Locally";
+      }
+      if (statusDotEl) {
+        statusDotEl.classList.toggle("bg-emerald-500", isOnline);
+        statusDotEl.classList.toggle("bg-amber-500", !isOnline);
+      }
+    }
+
+    function initPwaCapabilities() {
+      updatePwaInstallControls();
+      updateNetworkSyncStatusUI();
+
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        deferredPwaPrompt = event;
+        updatePwaInstallControls();
+      });
+
+      window.addEventListener("appinstalled", () => {
+        deferredPwaPrompt = null;
+        isPwaInstalled = true;
+        window.closeIosPwaInstallModal();
+        updatePwaInstallControls();
+        if (typeof window.showToast === "function") {
+          window.showToast("JudgeLive installed to your Home Screen!");
+        }
+      });
+
+      window.addEventListener("online", () => {
+        updateNetworkSyncStatusUI();
+      });
+      window.addEventListener("offline", () => {
+        updateNetworkSyncStatusUI();
+        if (typeof window.showToast === "function") {
+          window.showToast("Offline mode active — saved marks will sync when back online.");
+        }
+      });
+
+      try {
+        const standaloneMql = window.matchMedia("(display-mode: standalone)");
+        if (typeof standaloneMql.addEventListener === "function") {
+          standaloneMql.addEventListener("change", updatePwaInstallControls);
+        }
+      } catch {}
+
+      if ("serviceWorker" in navigator) {
+        const registerSw = () => {
+          navigator.serviceWorker
+            .register("./sw.js", { scope: "./" })
+            .catch((err) => {
+              console.warn("Service Worker registration skipped:", err?.message || err);
+            });
+        };
+        if (document.readyState === "complete") {
+          registerSw();
+        } else {
+          window.addEventListener("load", registerSw, { once: true });
+        }
+      }
+    }
+
     async function bootApplication() {
       isBootstrappingRoute = true;
+      initPwaCapabilities();
       const urlParams = new URLSearchParams(window.location.search);
       const requestedView = String(urlParams.get("view") || "").trim().toLowerCase();
       const requestedCode = normalizeEventCode(urlParams.get("code") || "");
